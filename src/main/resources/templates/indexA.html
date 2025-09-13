@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MedAfrica • API Tester (Lite)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <style>
+        .code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+        }
+
+        .json-key {
+            color: #2563eb
+        }
+
+        .json-string {
+            color: #dc2626
+        }
+
+        .json-number {
+            color: #16a34a
+        }
+
+        .json-boolean {
+            color: #d97706
+        }
+
+        .toast {
+            position: fixed;
+            right: 1rem;
+            top: 1rem;
+            z-index: 50;
+            transform: translateY(-10px);
+            opacity: 0;
+            transition: all .2s
+        }
+
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1
+        }
+
+        .dot {
+            width: .625rem;
+            height: .625rem;
+            border-radius: 9999px
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            border-radius: .5rem;
+            padding: .625rem .875rem
+        }
+
+        .btn:disabled {
+            opacity: .6;
+            cursor: not-allowed
+        }
+
+        .chip {
+            border: 1px solid #e5e7eb;
+            border-radius: 9999px;
+            padding: .25rem .5rem;
+            font-size: .75rem
+        }
+
+        .chip.active {
+            background: #fff7ed;
+            border-color: #fb923c;
+            color: #c2410c
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800">
+    <!-- Toast -->
+    <div id="toast" class="toast hidden bg-white border rounded-xl shadow p-3 text-sm"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-10 bg-white/90 backdrop-blur border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div
+                    class="h-9 w-9 rounded-lg bg-orange-500/10 border border-orange-200 flex items-center justify-center">
+                    <span class="text-orange-600 font-bold">MA</span>
+                </div>
+                <div>
+                    <div class="font-semibold leading-tight">MedAfrica Logistics</div>
+                    <div class="text-xs text-slate-500 -mt-0.5">API Tester • Lite</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-3 text-sm">
+                <div class="flex items-center gap-2">
+                    <span id="connDot" class="dot bg-slate-300"></span>
+                    <span id="connText" class="text-slate-500">Déconnecté</span>
+                </div>
+                <button id="btnTest" class="btn bg-blue-600 text-white hover:bg-blue-700">
+                    <i class="fa-solid fa-plug"></i> Tester
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Config -->
+        <section class="bg-white border rounded-xl shadow-sm p-4 mb-6">
+            <h2 class="font-semibold mb-3">Configuration</h2>
+            <div class="grid sm:grid-cols-2 gap-3">
+                <label class="text-sm">URL Backend
+                    <input id="apiUrl" type="text"
+                        class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-orange-400 focus:border-orange-400"
+                        value="http://localhost:8082/docket/api/dockets">
+                </label>
+                <label class="text-sm">Timeout (ms)
+                    <input id="apiTimeout" type="number"
+                        class="mt-1 w-full border rounded-lg px-3 py-2 focus:ring-orange-400 focus:border-orange-400"
+                        value="20000">
+                </label>
+            </div>
+        </section>
+
+        <div class="grid lg:grid-cols-2 gap-6">
+            <!-- Left: Builder -->
+            <section class="space-y-6">
+                <!-- Samples -->
+                <div class="bg-white border rounded-xl shadow-sm p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold">Échantillons</h3>
+                        <small class="text-slate-500">clic = charger</small>
+                    </div>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-2 text-sm">
+                        <button class="btn bg-slate-100 hover:bg-slate-200" onclick="loadSample('basic')"><i
+                                class="fa-solid fa-bolt"></i> Basique</button>
+                        <button class="btn bg-slate-100 hover:bg-slate-200" onclick="loadSample('search')"><i
+                                class="fa-solid fa-magnifying-glass"></i> Recherche</button>
+                        <button class="btn bg-slate-100 hover:bg-slate-200" onclick="loadSample('filter')"><i
+                                class="fa-solid fa-filter"></i> Filtres</button>
+                        <button class="btn bg-slate-100 hover:bg-slate-200" onclick="loadSample('nested')"><i
+                                class="fa-solid fa-diagram-project"></i> Imbriqués</button>
+                        <button class="btn bg-slate-100 hover:bg-slate-200" onclick="loadSample('groupby')"><i
+                                class="fa-solid fa-layer-group"></i> GroupBy</button>
+                        <button class="btn bg-slate-100 hover:bg-slate-200" onclick="loadSample('csv')"><i
+                                class="fa-solid fa-file-csv"></i> Export CSV</button>
+                    </div>
+                </div>
+
+                <!-- Quick fields -->
+                <div class="bg-white border rounded-xl shadow-sm p-4">
+                    <h3 class="font-semibold mb-3">Champs rapides</h3>
+                    <div id="fieldChips" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Builder -->
+                <div class="bg-white border rounded-xl shadow-sm p-4">
+                    <div class="grid grid-cols-2 gap-3 mb-3 text-sm">
+                        <label>Page
+                            <input id="pageInput" type="number" min="0" value="0"
+                                class="mt-1 w-full border rounded-lg px-2 py-1.5">
+                        </label>
+                        <label>Taille
+                            <select id="sizeInput" class="mt-1 w-full border rounded-lg px-2 py-1.5">
+                                <option>5</option>
+                                <option>10</option>
+                                <option selected>20</option>
+                                <option>50</option>
+                                <option>100</option>
+                            </select>
+                        </label>
+                    </div>
+                    <label class="text-sm font-medium">Requête JSON</label>
+                    <textarea id="requestJson" rows="12" class="code mt-1 w-full border rounded-lg p-3 text-sm"
+                        placeholder="Collez ou générez votre JSON..."></textarea>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                        <button id="btnExec" class="btn bg-orange-600 text-white hover:bg-orange-700"><i
+                                class="fa-solid fa-play"></i> Exécuter</button>
+                        <button class="btn border" onclick="formatJson()"><i
+                                class="fa-solid fa-wand-magic-sparkles"></i> Formater</button>
+                        <button class="btn border" onclick="clearRequest()"><i class="fa-solid fa-eraser"></i>
+                            Effacer</button>
+                    </div>
+                </div>
+
+                <!-- History -->
+                <div class="bg-white border rounded-xl shadow-sm p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="font-semibold">Historique</h3>
+                        <button class="text-sm text-red-600 hover:underline" onclick="clearHistory()">Vider</button>
+                    </div>
+                    <div id="history" class="space-y-2 max-h-72 overflow-auto text-sm"></div>
+                </div>
+            </section>
+
+            <!-- Right: Response -->
+            <section class="space-y-6">
+                <div class="bg-white border rounded-xl shadow-sm p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-semibold">Réponse</h3>
+                        <div id="status" class="text-sm text-slate-500">Prêt</div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-2 mb-3 text-xs">
+                        <div class="chip"><span class="font-semibold">Temps:</span> <span id="mTime">-</span></div>
+                        <div class="chip"><span class="font-semibold">Taille:</span> <span id="mSize">-</span></div>
+                        <div class="chip"><span class="font-semibold">Enregistrements:</span> <span id="mCount">-</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 mb-2">
+                        <button class="chip hover:bg-slate-100" onclick="copyResponse()"><i
+                                class="fa-regular fa-copy mr-1"></i> Copier</button>
+                        <button class="chip hover:bg-slate-100" onclick="downloadResponse()"><i
+                                class="fa-solid fa-download mr-1"></i> Télécharger</button>
+                        <button id="toggleHeaders" class="chip hover:bg-slate-100"><i
+                                class="fa-solid fa-chevron-down mr-1"></i> Headers</button>
+                    </div>
+
+                    <div id="headers" class="hidden border rounded-lg p-2 mb-3 bg-slate-50 code text-xs"></div>
+                    <pre id="resp"
+                        class="code bg-slate-50 rounded-lg p-3 min-h-64 whitespace-pre-wrap text-sm">Exécutez une requête pour voir la réponse…</pre>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        // --- State & Config ---
+        const FIELD_POOL = ["id", "docketNumber", "sender", "receiver", "fromLocation", "toLocation", "flight", "carrier", "packageCount", "weight", "status", "createdAt"];
+        let selectedFields = ["id", "docketNumber", "sender", "receiver", "status"];
+        let history = JSON.parse(localStorage.getItem('ma_api_history') || '[]');
+
+        const SAMPLES = {
+            basic: { page: 0, size: 10, fields: ["id", "docketNumber", "sender", "receiver", "status"] },
+            search: { page: 0, size: 20, fields: ["id", "docketNumber", "sender", "fromLocation", "toLocation"], search: { q: "casablanca", fields: ["fromLocation", "toLocation", "sender", "receiver"] } },
+            filter: {
+                page: 0, size: 15, fields: ["id", "docketNumber", "weight", "packageCount", "status"],
+                filters: {
+                    logic: "AND", conditions: [{ field: "weight", op: "GT", value: 5.0 }, { field: "status", op: "IN", value: ["SHIPPED", "IN_TRANSIT", "DELIVERED"] }],
+                    groups: [{ logic: "OR", conditions: [{ field: "sender", op: "LIKE", value: "morocco" }, { field: "packageCount", op: "BETWEEN", value: [1, 5] }] }]
+                },
+                sort: [{ field: "weight", dir: "DESC" }, { field: "createdAt", dir: "ASC" }]
+            },
+            nested: {
+                page: 0, size: 25,
+                fields: ["id", "docketNumber", "sender", "statusHistory.statusName", "statusHistory.date", "documents.type", "documents.fileName", "historiques.action"],
+                filters: { logic: "OR", conditions: [{ field: "statusHistory.statusName", op: "EQ", value: "IN_TRANSIT" }, { field: "documents.type", op: "EQ", value: "INVOICE" }] }
+            },
+            groupby: { page: 0, size: 50, groupBy: ["status", "carrier"], aggregates: [{ fn: "COUNT", field: "*", as: "total_count" }, { fn: "SUM", field: "weight", as: "total_weight" }, { fn: "AVG", field: "packageCount", as: "avg_packages" }, { fn: "MIN", field: "weight", as: "min_weight" }, { fn: "MAX", field: "weight", as: "max_weight" }], sort: [{ field: "total_weight", dir: "DESC" }] },
+            csv: { page: 0, size: 1000, fields: ["id", "docketNumber", "sender", "receiver", "weight", "status"], export: "csv", filters: { logic: "AND", conditions: [{ field: "createdAt", op: "GTE", value: "2025-01-01T00:00:00" }] } }
+        };
+
+        const API = {
+            get url() { return document.getElementById('apiUrl').value },
+            get timeout() { return parseInt(document.getElementById('apiTimeout').value) || 20000 }
+        };
+
+        // --- Helpers ---
+        function getBaseUrl() {
+            const u = API.url.trim().replace(/\/+$/, '');
+            return u.replace(/\/(query|test\/sample-requests)$/, '');
+        }
+        function toast(msg, ok = true) { const t = document.getElementById('toast'); t.textContent = msg; t.className = `toast show ${ok ? 'border-green-200' : 'border-red-200'}`; setTimeout(() => { t.classList.add('hidden'); t.classList.remove('show'); }, 1800); t.classList.remove('hidden'); }
+        function syntaxHighlight(json) { return json.replace(/("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"\s*:?)|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?/g, m => { let cls = 'json-number'; if (/^"/.test(m)) { cls = /:$/.test(m) ? 'json-key' : 'json-string'; } else if (/true|false|null/.test(m)) { cls = 'json-boolean'; } return `<span class="${cls}">${m}</span>`; }); }
+        const escapeHtml = s => s.replace(/[&<>"]+/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        function fmtBytes(n) { if (!n) return '0 B'; const u = ['B', 'KB', 'MB', 'GB']; let i = 0; while (n >= 1024 && i < u.length - 1) { n /= 1024; i++ } return `${n.toFixed(n < 10 && i ? 1 : 0)} ${u[i]}` }
+
+        // --- Field chips ---
+        function renderFieldChips() {
+            const box = document.getElementById('fieldChips');
+            box.innerHTML = FIELD_POOL.map(f => `<button class="chip ${selectedFields.includes(f) ? 'active' : ''}" data-f="${f}">${f}</button>`).join('');
+            box.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+                const f = b.dataset.f; const i = selectedFields.indexOf(f);
+                if (i > -1) selectedFields.splice(i, 1); else selectedFields.push(f);
+                b.classList.toggle('active'); updateRequestJson();
+            }));
+        }
+
+        // --- Builder helpers ---
+        function updateRequestJson() {
+            const req = { page: parseInt(document.getElementById('pageInput').value) || 0, size: parseInt(document.getElementById('sizeInput').value) || 20, fields: [...selectedFields] };
+            document.getElementById('requestJson').value = JSON.stringify(req, null, 2);
+        }
+        function formatJson() { try { const j = JSON.parse(document.getElementById('requestJson').value); document.getElementById('requestJson').value = JSON.stringify(j, null, 2); } catch (e) { toast('JSON invalide', false); } }
+        function clearRequest() { document.getElementById('requestJson').value = ''; selectedFields = []; renderFieldChips(); }
+        function loadSample(k) {
+            const s = SAMPLES[k]; if (!s) return; document.getElementById('requestJson').value = JSON.stringify(s, null, 2);
+            if (s.fields) { selectedFields = [...s.fields]; renderFieldChips(); }
+            document.getElementById('pageInput').value = s.page ?? 0;
+            document.getElementById('sizeInput').value = s.size ?? 20;
+        }
+
+        // --- Connection test ---
+        async function testConnection() {
+            const dot = document.getElementById('connDot'); const txt = document.getElementById('connText');
+            dot.className = 'dot bg-amber-400 animate-pulse'; txt.textContent = 'Test…';
+            try {
+                const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 5000);
+                const base = getBaseUrl();
+                const r = await fetch(`${base}/test/sample-requests`, { signal: ctl.signal });
+                clearTimeout(t);
+                if (r.ok) { dot.className = 'dot bg-green-500'; txt.textContent = 'Connecté'; toast('Connexion OK'); }
+                else { throw new Error('HTTP ' + r.status); }
+            } catch (e) {
+                dot.className = 'dot bg-red-500'; txt.textContent = 'Erreur'; toast('Erreur de connexion: ' + e.message, false);
+            }
+        }
+
+        // --- Execute ---
+        async function execute() {
+            const btn = document.getElementById('btnExec'); const status = document.getElementById('status'); const resp = document.getElementById('resp');
+            let body = document.getElementById('requestJson').value.trim(); if (!body) return toast('Veuillez saisir une requête JSON', false);
+            try { JSON.parse(body) } catch (e) { return toast('JSON invalide: ' + e.message, false); }
+            btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Exécution…'; status.textContent = 'Exécution en cours…'; resp.textContent = ''; resp.classList.add('animate-pulse');
+            const t0 = performance.now();
+            try {
+                const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), API.timeout);
+                const base = getBaseUrl();
+                const r = await fetch(`${base}/query`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }, body, signal: ctl.signal });
+                clearTimeout(t);
+                const t1 = performance.now(); const ms = Math.round(t1 - t0);
+                const text = await r.text(); let data, isJson = true; try { data = JSON.parse(text); } catch { isJson = false; data = text; }
+                const hEl = document.getElementById('headers'); hEl.innerHTML = ''; r.headers.forEach((v, k) => hEl.innerHTML += `<div><span class='font-semibold'>${k}:</span> ${escapeHtml(v)}</div>`);
+                document.getElementById('toggleHeaders').onclick = () => hEl.classList.toggle('hidden');
+                resp.classList.remove('animate-pulse');
+                if (isJson) { const pretty = JSON.stringify(data, null, 2); resp.innerHTML = `<span class='code'>${syntaxHighlight(pretty)}</span>`; window.__lastResponse = pretty; document.getElementById('mSize').textContent = fmtBytes(pretty.length); }
+                else { resp.textContent = data; window.__lastResponse = data; document.getElementById('mSize').textContent = fmtBytes((data || '').length); }
+                document.getElementById('mTime').textContent = ms + 'ms';
+                const count = (data && typeof data === 'object' && ('total' in data)) ? data.total : (data && data.data && Array.isArray(data.data) ? data.data.length : '-');
+                document.getElementById('mCount').textContent = count;
+                status.innerHTML = `<span class='${r.ok ? 'text-green-600' : 'text-red-600'}'>${r.status} ${r.statusText}</span>`;
+                addHistory(JSON.parse(body), data, r.status, ms);
+                toast(r.ok ? `Succès (${ms}ms)` : `Erreur HTTP ${r.status}`, r.ok);
+            } catch (e) {
+                resp.classList.remove('animate-pulse'); status.innerHTML = `<span class='text-red-600'>Erreur réseau</span>`;
+                resp.textContent = e.message; document.getElementById('mTime').textContent = '-'; document.getElementById('mSize').textContent = '-'; document.getElementById('mCount').textContent = '-';
+                toast('Erreur réseau: ' + e.message, false);
+            } finally {
+                btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-play"></i> Exécuter';
+            }
+        }
+
+        // --- Copy / Download ---
+        function copyResponse() { if (!window.__lastResponse) return; navigator.clipboard.writeText(window.__lastResponse).then(() => toast('Copié')); }
+        function downloadResponse() { if (!window.__lastResponse) return; const blob = new Blob([window.__lastResponse], { type: 'application/json;charset=utf-8' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'response.json'; a.click(); URL.revokeObjectURL(a.href); }
+
+        // --- History ---
+        function addHistory(req, res, status, time) { const item = { ts: Date.now(), req, status, time, sample: undefined }; history.unshift(item); history = history.slice(0, 30); localStorage.setItem('ma_api_history', JSON.stringify(history)); renderHistory(); }
+        function renderHistory() {
+            const h = document.getElementById('history'); if (!history.length) { h.innerHTML = '<div class="text-slate-400 text-center py-6">(vide)</div>'; return } h.innerHTML = history.map((x, i) => `<button class='w-full text-left border rounded-lg p-2 hover:bg-slate-50 flex items-center justify-between' onclick='loadHistory(${i})'>
+      <span class='text-xs text-slate-500'>${new Date(x.ts).toLocaleString('fr-FR')}</span>
+      <span class='text-xs'><span class='chip'>${x.status}</span> <span class='chip'>${x.time}ms</span></span>
+    </button>`).join('');
+        }
+        function loadHistory(i) { const x = history[i]; if (!x) return; document.getElementById('requestJson').value = JSON.stringify(x.req, null, 2); if (x.req.fields) { selectedFields = [...x.req.fields]; renderFieldChips(); } }
+        function clearHistory() { history = []; localStorage.removeItem('ma_api_history'); renderHistory(); }
+
+        // --- Persist config ---
+        function loadConfig() { const u = localStorage.getItem('ma_api_url'); const t = localStorage.getItem('ma_api_timeout'); if (u) document.getElementById('apiUrl').value = u; if (t) document.getElementById('apiTimeout').value = t; }
+        function saveConfig() { localStorage.setItem('ma_api_url', document.getElementById('apiUrl').value); localStorage.setItem('ma_api_timeout', document.getElementById('apiTimeout').value); }
+
+        // --- Init ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadConfig(); renderFieldChips(); renderHistory(); loadSample('basic'); testConnection();
+            document.getElementById('btnTest').addEventListener('click', testConnection);
+            document.getElementById('btnExec').addEventListener('click', execute);
+            document.getElementById('apiUrl').addEventListener('change', saveConfig);
+            document.getElementById('apiTimeout').addEventListener('change', saveConfig);
+            document.getElementById('pageInput').addEventListener('change', updateRequestJson);
+            document.getElementById('sizeInput').addEventListener('change', updateRequestJson);
+        });
+    </script>
+</body>
+
+</html>

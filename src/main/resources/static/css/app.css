@@ -1,0 +1,37 @@
+/* app.css */
+:root {
+    --brand: #ff8c00;
+    /* برتقالي */
+}
+
+.btn-warning {
+    background: var(--brand);
+    border-color: var(--brand);
+}
+
+.btn-warning:hover {
+    filter: brightness(0.95);
+}
+
+.card {
+    border: 0;
+    border-radius: 14px;
+}
+
+.card-header {
+    border-top-left-radius: 14px !important;
+    border-top-right-radius: 14px !important;
+}
+
+.table> :not(caption)>*>* {
+    padding: .9rem .75rem;
+}
+
+.modal-content {
+    border-radius: 16px;
+}
+
+.list-group-item {
+    border-radius: 10px;
+    margin-bottom: .6rem;
+}
