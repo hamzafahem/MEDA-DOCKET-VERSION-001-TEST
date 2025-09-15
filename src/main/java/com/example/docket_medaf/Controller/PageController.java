@@ -12,7 +12,7 @@ public class PageController {
 
     @GetMapping("/")
     public String getMethodName() {
-        return "Gestion_des_Statuts";
+        return "Login";
     }
 
     @GetMapping("/med")
@@ -40,4 +40,38 @@ public class PageController {
         return "recherche";
     }
 
+    @GetMapping("/dd")
+    public String Login() {
+        return "Gestion_des_Statuts";
+    }
+
+    @GetMapping("/ee")
+    public String ee() {
+        return "14-09";
+    }
+
+    @GetMapping("/ff")
+    public String ree() {
+        return "15-09";
+    }
+
+    @GetMapping("/oo")
+    public String reHe() {
+        return "16-09";
+    }
+
+    @GetMapping("/tt")
+    public String reTHe() {
+        return "17-09";
+    }
+
+    @GetMapping("/20")
+    public String tttt() {
+        return "20-20";
+    }
+
+    @GetMapping("/ind")
+    public String IND() {
+        return "ind";
+    }
 }

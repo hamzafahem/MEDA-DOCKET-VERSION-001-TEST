@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedAfrica Logistics - Access Verification</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .background-elements {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            opacity: 0.1;
+        }
+
+        .plane {
+            position: absolute;
+            top: 20%;
+            right: -100px;
+            font-size: 60px;
+            color: #ff6b35;
+            animation: flyAcross 15s linear infinite;
+        }
+
+        .truck {
+            position: absolute;
+            bottom: 20%;
+            left: -100px;
+            font-size: 40px;
+            color: #ff6b35;
+            animation: driveAcross 12s linear infinite;
+        }
+
+        @keyframes flyAcross {
+            0% {
+                transform: translateX(-200px) rotate(-15deg);
+            }
+
+            100% {
+                transform: translateX(calc(100vw + 200px)) rotate(-15deg);
+            }
+        }
+
+        @keyframes driveAcross {
+            0% {
+                transform: translateX(-200px);
+            }
+
+            100% {
+                transform: translateX(calc(100vw + 200px));
+            }
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            max-width: 450px;
+            width: 90%;
+            position: relative;
+            border: 2px solid rgba(255, 107, 53, 0.3);
+        }
+
+        .logo {
+            margin-bottom: 30px;
+        }
+
+        .logo h1 {
+            font-size: 2.5em;
+            color: #1e3c72;
+            margin-bottom: 5px;
+            font-weight: 700;
+        }
+
+        .medafrica {
+            color: #ff6b35;
+        }
+
+        .africa {
+            color: #333;
+        }
+
+        .subtitle {
+            color: #ff6b35;
+            font-size: 1.1em;
+            font-weight: 500;
+            letter-spacing: 2px;
+        }
+
+        .verification-form {
+            margin-top: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+            text-align: left;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            text-align: center;
+            letter-spacing: 2px;
+            font-weight: bold;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #ff6b35;
+            box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.1);
+        }
+
+        .verify-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #ff6b35, #ff8a5c);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .verify-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(255, 107, 53, 0.3);
+        }
+
+        .error-message {
+            color: #dc3545;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(220, 53, 69, 0.1);
+            border-radius: 5px;
+            display: none;
+        }
+
+        .features {
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .feature {
+            padding: 15px;
+            background: rgba(255, 107, 53, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 107, 53, 0.2);
+        }
+
+        .feature-icon {
+            font-size: 1.5em;
+            margin-bottom: 8px;
+            color: #ff6b35;
+        }
+
+        .feature-text {
+            font-size: 0.9em;
+            color: #333;
+            font-weight: 500;
+        }
+
+        .loading {
+            display: none;
+            color: #ff6b35;
+            margin-top: 15px;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #ff6b35;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid rgba(255, 107, 53, 0.2);
+            color: #666;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="background-elements">
+        <div class="plane">✈️</div>
+        <div class="truck">🚛</div>
+    </div>
+
+    <div class="container">
+        <div class="logo">
+            <h1>
+                <span class="medafrica">Med</span><span class="africa">Africa</span>
+            </h1>
+            <div class="subtitle">LOGISTICS</div>
+        </div>
+
+        <div class="verification-form">
+            <div class="form-group">
+                <label for="accessCode">Code d'Accès / Access Code</label>
+                <input type="text" id="accessCode" placeholder="Entrez votre code" maxlength="6" autocomplete="off" />
+            </div>
+
+            <button class="verify-btn" onclick="verifyAccess()">
+                Vérifier l'Accès
+            </button>
+
+            <div class="error-message" id="errorMessage">
+                Code incorrect. Veuillez réessayer.
+            </div>
+
+            <div class="loading" id="loadingMessage">
+                <div class="spinner"></div>
+                Vérification en cours...
+            </div>
+        </div>
+
+        <div class="features">
+            <div class="feature">
+                <div class="feature-icon">🌍</div>
+                <div class="feature-text">International</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">📦</div>
+                <div class="feature-text">Logistics</div>
+            </div>
+            <div class="feature">
+                <div class="feature-icon">🚀</div>
+                <div class="feature-text">Express</div>
+            </div>
+        </div>
+
+        <div class="footer">
+            Casablanca • Rabat • Tanger • Fès • Marrakech • Agadir
+        </div>
+    </div>
+
+    <script>
+        // Auto-focus on the input field
+        document.getElementById('accessCode').focus();
+
+        // Handle Enter key press
+        document.getElementById('accessCode').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                verifyAccess();
+            }
+        });
+
+        // Format input as user types
+        document.getElementById('accessCode').addEventListener('input', function (e) {
+            let value = e.target.value.replace(/\D/g, ''); // Only allow digits
+            e.target.value = value;
+
+            // Hide error message when user starts typing
+            document.getElementById('errorMessage').style.display = 'none';
+        });
+
+        function verifyAccess() {
+            const accessCode = document.getElementById('accessCode').value;
+            const errorMessage = document.getElementById('errorMessage');
+            const loadingMessage = document.getElementById('loadingMessage');
+            const verifyBtn = document.querySelector('.verify-btn');
+
+            // Hide previous error
+            errorMessage.style.display = 'none';
+
+            // Validate input
+            if (!accessCode) {
+                errorMessage.textContent = 'Veuillez entrer un code d\'accès.';
+                errorMessage.style.display = 'block';
+                return;
+            }
+
+            // Show loading
+            loadingMessage.style.display = 'block';
+            verifyBtn.disabled = true;
+            verifyBtn.style.opacity = '0.7';
+
+            // Simulate verification process
+            setTimeout(() => {
+                if (accessCode === '202500') {
+                    // Success - redirect to localhost:8082
+                    window.location.href = 'http://localhost:8082/ind';
+                } else {
+                    // Error
+                    loadingMessage.style.display = 'none';
+                    errorMessage.style.display = 'block';
+                    verifyBtn.disabled = false;
+                    verifyBtn.style.opacity = '1';
+
+                    // Clear the input and refocus
+                    document.getElementById('accessCode').value = '';
+                    document.getElementById('accessCode').focus();
+                }
+            }, 1500);
+        }
+
+        // Add some interactive animations
+        document.querySelectorAll('.feature').forEach(feature => {
+            feature.addEventListener('mouseenter', function () {
+                this.style.transform = 'translateY(-5px)';
+                this.style.transition = 'transform 0.3s ease';
+            });
+
+            feature.addEventListener('mouseleave', function () {
+                this.style.transform = 'translateY(0)';
+            });
+        });
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>MedAfrica Logistics - Système de Gestion Complet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #ff6b35 0%, #f59e0b 50%, #ea580c 100%)
+        }
+
+        .glass {
+            backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, .95)
+        }
+
+        .card-hover {
+            transition: all .3s ease
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, .15)
+        }
+
+        .nav-item {
+            padding: .5rem 1rem;
+            border-radius: .5rem;
+            color: rgba(255, 255, 255, .85);
+            transition: all .2s ease;
+            cursor: pointer
+        }
+
+        .nav-item:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, .1)
+        }
+
+        .nav-item.active {
+            background: rgba(255, 255, 255, .2);
+            color: #fff
+        }
+
+        .status-badge {
+            padding: .25rem .75rem;
+            border-radius: 9999px;
+            font-size: .75rem;
+            font-weight: 600;
+            display: inline-block;
+            transition: all .2s ease
+        }
+
+        .status-badge:hover {
+            transform: scale(1.05)
+        }
+
+        .status-shipped {
+            background: #dbeafe;
+            color: #1e40af
+        }
+
+        .status-delivered {
+            background: #dcfce7;
+            color: #166534
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e
+        }
+
+        .status-cancelled {
+            background: #fee2e2;
+            color: #991b1b
+        }
+
+        .status-arrived {
+            background: #e0e7ff;
+            color: #3730a3
+        }
+
+        .status-transfer {
+            background: #fef3c7;
+            color: #92400e
+        }
+
+        .status-cleared {
+            background: #d1fae5;
+            color: #065f46
+        }
+
+        .timeline-dot {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 9999px;
+            display: grid;
+            place-items: center;
+            font-weight: 700;
+            transition: all .3s ease
+        }
+
+        .timeline-step {
+            transition: all .3s ease
+        }
+
+        .timeline-step:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, .1)
+        }
+
+        .doc-upload-zone {
+            border: 2px dashed #d1d5db;
+            transition: all .3s ease
+        }
+
+        .doc-upload-zone:hover,
+        .doc-upload-zone.dragover {
+            border-color: #3b82f6;
+            background: #f8fafc
+        }
+
+        .stat-number {
+            transition: all .3s ease;
+            font-variant-numeric: tabular-nums
+        }
+
+        .pulse-stat {
+            animation: pulseGlow .6s ease-in-out
+        }
+
+        @keyframes pulseGlow {
+            0% {
+                transform: scale(1)
+            }
+
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 20px rgba(255, 107, 53, .4)
+            }
+
+            100% {
+                transform: scale(1)
+            }
+        }
+
+        .loading-dots {
+            display: inline-block
+        }
+
+        .loading-dots::after {
+            content: '';
+            display: inline-block;
+            animation: loadingDots 1.5s infinite
+        }
+
+        @keyframes loadingDots {
+
+            0%,
+            20% {
+                content: '.'
+            }
+
+            40% {
+                content: '..'
+            }
+
+            60% {
+                content: '...'
+            }
+
+            80%,
+            100% {
+                content: ''
+            }
+        }
+
+        .suggestion-item {
+            transition: all .2s ease
+        }
+
+        .suggestion-item:hover,
+        .suggestion-item.selected {
+            background-color: #f3f4f6;
+            transform: translateX(2px)
+        }
+
+        .filter-chip {
+            animation: slideInDown .3s ease-out
+        }
+
+        @keyframes slideInDown {
+            from {
+                opacity: 0;
+                transform: translate3d(0, -10px, 0)
+            }
+
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0)
+            }
+        }
+
+        .progress-bar {
+            transition: width .8s cubic-bezier(.4, 0, .2, 1)
+        }
+
+        @media (max-width:768px) {
+            #search-suggestions {
+                position: fixed;
+                top: auto;
+                left: 1rem;
+                right: 1rem;
+                max-height: 50vh
+            }
+
+            .timeline-step {
+                padding: 1rem
+            }
+
+            .filter-controls {
+                flex-direction: column;
+                gap: .75rem
+            }
+        }
+
+        .validation-completed {
+            border-left: 4px solid #10b981
+        }
+
+        .validation-pending {
+            border-left: 4px solid #f59e0b
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg shadow-xl relative overflow-hidden">
+        <div class="absolute inset-0 bg-black/10"></div>
+        <div class="max-w-7xl mx-auto px-6 py-4 relative z-10">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 bg-white rounded-xl grid place-items-center shadow-lg">
+                        <i class="fas fa-shipping-fast text-2xl text-orange-500"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold text-white">MedAfrica Logistics</h1>
+                        <p class="text-orange-100 text-sm">Système de Gestion des Dossiers Avancé</p>
+                    </div>
+                </div>
+
+                <nav class="hidden md:flex items-center gap-2">
+                    <div class="nav-item active" data-section="dashboard"><i
+                            class="fas fa-chart-line mr-2"></i>Dashboard</div>
+                    <div class="nav-item" data-section="dockets"><i class="fas fa-boxes mr-2"></i>Dossiers</div>
+                    <div class="nav-item" data-section="viewStatusDock"><i class="fas fa-search mr-2"></i>View Status
+                    </div>
+                </nav>
+
+                <div class="flex items-center gap-3">
+                    <button id="btn-export"
+                        class="px-4 py-2 rounded-lg bg-white/20 border border-white/30 text-white hover:bg-white/30 shadow-sm flex items-center gap-2 transition-all">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button id="btn-add-docket"
+                        class="px-4 py-2 rounded-lg text-orange-600 bg-white hover:bg-gray-50 shadow-lg flex items-center gap-2 font-semibold transition-all">
+                        <i class="fas fa-plus"></i> Nouveau
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <!-- DASHBOARD -->
+        <section id="section-dashboard" class="section-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Tableau de Bord</h2>
+                <div class="flex items-center gap-3">
+                    <div id="last-update" class="text-sm text-gray-600"></div>
+                    <button id="manual-refresh"
+                        class="px-3 py-1 text-xs bg-orange-100 text-orange-700 rounded-lg hover:bg-orange-200 transition-colors">
+                        <i class="fas fa-sync-alt"></i> Actualiser
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cards Statistiques -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 mb-8">
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Total</p>
+                            <p id="stat-total" class="text-3xl font-bold text-gray-800 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-gray-500 to-gray-700 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-database text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Shipped</p>
+                            <p id="stat-shipped" class="text-3xl font-bold text-blue-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-shipping-fast text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Arrived</p>
+                            <p id="stat-arrived" class="text-3xl font-bold text-purple-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-plane-arrival text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Transfer</p>
+                            <p id="stat-transfer" class="text-3xl font-bold text-amber-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-amber-500 to-amber-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-people-carry-box text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Cleared</p>
+                            <p id="stat-cleared" class="text-3xl font-bold text-teal-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-teal-500 to-teal-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-check-double text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Delivered</p>
+                            <p id="stat-delivered" class="text-3xl font-bold text-green-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-check-circle text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LISTE DES DOCKETS -->
+        <section id="section-dockets" class="section-content hidden">
+            <!-- Filtres Avancés -->
+            <div class="glass rounded-2xl p-6 mb-6">
+                <div class="flex flex-col lg:flex-row gap-4 items-center filter-controls">
+                    <div class="flex-1 relative">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input id="search-input" type="text"
+                            placeholder="Rechercher par numéro, expéditeur, destinataire..."
+                            class="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 transition-all">
+                        <div id="search-suggestions"
+                            class="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 hidden max-h-60 overflow-y-auto">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3">
+                        <select id="status-filter"
+                            class="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500 min-w-[200px]">
+                            <option value="">Tous les statuts</option>
+                        </select>
+
+                        <div class="flex items-center gap-2">
+                            <input type="date" id="date-from"
+                                class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <span class="text-gray-500 text-sm">à</span>
+                            <input type="date" id="date-to" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                        </div>
+
+                        <button id="btn-clear-filters"
+                            class="px-4 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 border border-gray-200 transition-colors">
+                            <i class="fas fa-times"></i> Effacer
+                        </button>
+                        <button id="btn-refresh"
+                            class="px-4 py-3 rounded-xl bg-orange-100 hover:bg-orange-200 border border-orange-200 text-orange-700 transition-colors">
+                            <i class="fas fa-sync-alt"></i> Actualiser
+                        </button>
+                        <button id="btn-advanced-filters"
+                            class="px-4 py-3 rounded-xl bg-blue-100 hover:bg-blue-200 border border-blue-200 text-blue-700 transition-colors">
+                            <i class="fas fa-sliders-h"></i> Avancé
+                        </button>
+                    </div>
+                </div>
+
+                <div id="active-filters-container" class="mt-4 hidden">
+                    <div class="flex items-center gap-2 text-sm">
+                        <span class="text-gray-600">Filtres actifs:</span>
+                        <div id="active-filters-list" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tableau -->
+            <div class="glass rounded-2xl shadow-xl overflow-hidden">
+                <div class="p-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
+                            <i class="fas fa-table text-orange-500"></i> Tableau des Dossiers
+                        </h2>
+                        <div class="flex items-center gap-3">
+                            <button id="btn-upload-csv"
+                                class="px-4 py-2 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors">
+                                <i class="fas fa-upload"></i> Import CSV
+                            </button>
+                            <button id="btn-download-sample"
+                                class="px-4 py-2 rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200 transition-colors">
+                                <i class="fas fa-download"></i> Modèle
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b border-gray-200">
+                            <tr>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    ID</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    N° Dossier</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Date</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Expéditeur</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Destinataire</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Statut</th>
+                                <th
+                                    class="px-6 py-4 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dockets-tbody" class="bg-white divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+
+                <div class="flex items-center justify-between px-6 py-4 bg-gray-50 border-t border-gray-200">
+                    <div class="flex items-center gap-4">
+                        <select id="page-size" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <option value="6">6 par page</option>
+                            <option value="20" selected>20 par page</option>
+                            <option value="50">50 par page</option>
+                        </select>
+                        <span id="pagination-info" class="text-sm text-gray-600">Chargement...</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-prev"
+                            class="px-3 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors"
+                            disabled>
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button id="btn-next"
+                            class="px-3 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW STATUS DOCK -->
+        <section id="section-viewStatusDock" class="section-content hidden">
+            <div class="glass rounded-2xl p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+                    <i class="fas fa-search text-orange-500"></i> Recherche de Statut
+                </h2>
+                <iframe src="http://localhost:8082/" class="w-full h-screen border-none rounded-lg shadow-lg"></iframe>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL: ADD/EDIT -->
+    <div id="add-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div
+                class="relative flex flex-col bg-clip-border rounded-xl bg-white text-gray-700 shadow-xl w-full max-w-[60rem]">
+                <div class="flex justify-end pe-2 pt-2">
+                    <button id="btn-close-add" type="button"
+                        class="relative w-8 h-8 rounded-lg text-xs text-gray-900 hover:bg-gray-900/10 active:bg-gray-900/20 transition-colors">
+                        <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor"
+                                stroke-width="2" class="h-5 w-5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+
+                <form id="add-docket-form" class="flex flex-col gap-y-2 overflow-y-auto max-h-[70vh] p-6">
+                    <h4 id="add-docket-title" class="text-2xl font-semibold text-center text-orange-600 mb-4">Ajouter un
+                        Docket</h4>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">N° Docket</p>
+                            <input name="docketNumber" required minlength="10" maxlength="15"
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="235-123456 ou 157-86538793" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Expéditeur</p>
+                            <input name="sender" required
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="Nom de l'expéditeur" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Destinataire</p>
+                            <input name="receiver" required
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="Nom du destinataire" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">De</p>
+                            <input name="fromLocation"
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="Casablanca" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Vers</p>
+                            <input name="toLocation"
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="Paris" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Vol</p>
+                            <input name="flight"
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="AT123" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Transporteur</p>
+                            <input name="carrier"
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="Royal Air Maroc" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Nb de colis</p>
+                            <input type="number" min="1" name="packageCount"
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="1" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Poids (kg)</p>
+                            <input type="number" step="0.01" min="0" name="weight"
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+                                placeholder="5.50" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Statut (auto: Shipped)</p>
+                            <input disabled value="Shipped"
+                                class="w-full h-11 border border-gray-300 rounded-md px-3 bg-gray-100 text-gray-600" />
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-between gap-4">
+                        <button id="btn-cancel-add" type="button"
+                            class="py-3 px-6 rounded-lg bg-gray-500 hover:bg-gray-600 text-white w-full transition-colors">Annuler</button>
+                        <button id="btn-save-add" type="submit"
+                            class="py-3 px-6 rounded-lg bg-orange-600 hover:bg-orange-700 text-white w-full transition-colors">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DETAILS -->
+    <div id="modal-details" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                    <h3 id="details-title" class="text-2xl font-bold text-gray-900">Détails du Dossier</h3>
+                    <div class="flex items-center gap-3">
+                        <button id="btn-timeline-plan"
+                            class="px-3 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors">
+                            <i class="fas fa-route"></i> Plan Timeline
+                        </button>
+                        <button id="btn-close-details"
+                            class="text-gray-400 hover:text-gray-600 text-2xl transition-colors">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <!-- Informations du docket -->
+                    <div id="details-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"></div>
+
+                    <!-- Timeline des statuts -->
+                    <!-- ====== STATUT DU DOSSIER (HTML) ====== -->
+                    <div class="glass rounded-xl p-6 mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                                <i class="fas fa-route text-orange-500"></i> Statut du dossier
+                            </h4>
+
+                            <!-- شريط التقدم وحقل التاريخ + الأزرار -->
+                            <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-1">
+                                    <span class="text-xs text-gray-500">Progression:</span>
+                                    <div class="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
+                                        <!-- عنصر وحيد ف الصفحة بهذا الـid -->
+                                        <div id="status-progress-bar"
+                                            class="h-full bg-gradient-to-r from-orange-400 to-orange-600 progress-bar"
+                                            style="width:0%"></div>
+                                    </div>
+                                    <span id="progress-text" class="text-xs font-medium text-gray-700">0%</span>
+                                </div>
+
+                                <!-- تاريخ مرجعي Anchor (ممكن تدخلو بيدك) -->
+                                <input id="lta-input" type="datetime-local" class="px-3 py-2 border rounded-lg">
+
+                                <button id="btn-preview-timeline"
+                                    class="px-3 py-2 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors">
+                                    <i class="fas fa-eye"></i> Prévisualiser
+                                </button>
+                                <button id="btn-apply-timeline"
+                                    class="px-3 py-2 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 transition-colors">
+                                    <i class="fas fa-check"></i> Appliquer
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Documents attachés -->
+                        <div class="glass rounded-xl p-6">
+                            <h4 class="text-lg font-bold text-gray-900 mb-6">
+                                <i class="fas fa-paperclip text-orange-500"></i> Documents attachés
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <!-- LTA -->
+                                <div class="doc-upload-zone rounded-xl p-6" id="zone-lta">
+                                    <h5 class="font-semibold text-gray-900 mb-4">
+                                        <i class="fas fa-file-alt text-blue-500"></i> LTA
+                                    </h5>
+                                    <input type="file" id="lta-file" accept=".pdf,.doc,.docx,.xlsx,.jpg,.png"
+                                        class="hidden" multiple>
+                                    <button id="btn-upload-lta"
+                                        class="w-full px-4 py-3 rounded-lg bg-blue-50 border-2 border-blue-200 text-blue-700 hover:bg-blue-100 transition-colors">
+                                        <i class="fas fa-upload"></i> Téléverser LTA
+                                    </button>
+                                    <div id="lta-documents" class="space-y-2 min-h-[96px] mt-3"></div>
+                                </div>
+
+                                <!-- POD -->
+                                <div class="doc-upload-zone rounded-xl p-6" id="zone-pod">
+                                    <h5 class="font-semibold text-gray-900 mb-4">
+                                        <i class="fas fa-file-check text-green-500"></i> POD
+                                    </h5>
+                                    <input type="file" id="pod-file" accept=".pdf,.doc,.docx,.xlsx,.jpg,.png"
+                                        class="hidden" multiple>
+                                    <button id="btn-upload-pod"
+                                        class="w-full px-4 py-3 rounded-lg bg-green-50 border-2 border-green-200 text-green-700 hover:bg-green-100 transition-colors">
+                                        <i class="fas fa-upload"></i> Téléverser POD
+                                    </button>
+                                    <div id="pod-documents" class="space-y-2 min-h-[96px] mt-3"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- هنا كيترسمو الخطوات -->
+                    <div id="timeline-container" class="space-y-3">
+                        <!-- كيتملاه بالـJS -->
+                    </div>
+                    <div id="modal-details" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden">
+                        <div class="flex items-center justify-center min-h-screen p-4">
+                            <div class="glass rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto">
+                                <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                                    <h3 id="details-title" class="text-2xl font-bold text-gray-900">Détails du Dossier
+                                    </h3>
+                                    <div class="flex items-center gap-3">
+                                        <button id="btn-timeline-plan"
+                                            class="px-3 py-2 bg-blue-100 text-blue-700 rounded-lg"><i
+                                                class="fas fa-route"></i> Plan Timeline</button>
+                                        <button id="btn-close-details"
+                                            class="text-gray-400 hover:text-gray-600 text-2xl"><i
+                                                class="fas fa-times"></i></button>
+                                    </div>
+                                </div>
+
+                                <div class="p-6">
+                                    <div id="details-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"></div>
+
+                                    <div class="glass rounded-xl p-6 mb-6">
+                                        <div class="flex items-center justify-between mb-4">
+                                            <h4 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                                                <i class="fas fa-route text-orange-500"></i> Statut du dossier
+                                            </h4>
+                                            <div class="flex items-center gap-2">
+                                                <input id="lta-input" type="datetime-local"
+                                                    class="px-3 py-2 border rounded-lg">
+                                                <button id="btn-preview-timeline"
+                                                    class="px-3 py-2 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200"><i
+                                                        class="fas fa-eye"></i> Prévisualiser</button>
+                                                <button id="btn-apply-timeline"
+                                                    class="px-3 py-2 rounded-lg bg-green-100 text-green-700 hover:bg-green-200"><i
+                                                        class="fas fa-check"></i> Appliquer</button>
+                                            </div>
+                                        </div>
+                                        <div id="timeline-container" class="space-y-3"></div>
+                                    </div>
+
+                                    <div class="glass rounded-xl p-6">
+                                        <h4 class="text-lg font-bold text-gray-900 mb-6"><i
+                                                class="fas fa-paperclip text-orange-500"></i> Documents attachés</h4>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                            <div class="doc-upload-zone rounded-xl p-6">
+                                                <h5 class="font-semibold text-gray-900 mb-4"><i
+                                                        class="fas fa-file-alt text-blue-500"></i> LTA</h5>
+                                                <input type="file" id="lta-file"
+                                                    accept=".pdf,.doc,.docx,.xlsx,.jpg,.png" class="hidden" multiple>
+                                                <button id="btn-upload-lta"
+                                                    class="w-full px-4 py-3 rounded-lg bg-blue-50 border-2 border-blue-200 text-blue-700 hover:bg-blue-100">
+                                                    <i class="fas fa-upload"></i> Téléverser LTA
+                                                </button>
+                                                <div id="lta-documents" class="space-y-2 min-h-[96px] mt-3"></div>
+                                            </div>
+                                            <div class="doc-upload-zone rounded-xl p-6">
+                                                <h5 class="font-semibold text-gray-900 mb-4"><i
+                                                        class="fas fa-file-check text-green-500"></i> POD</h5>
+                                                <input type="file" id="pod-file"
+                                                    accept=".pdf,.doc,.docx,.xlsx,.jpg,.png" class="hidden" multiple>
+                                                <button id="btn-upload-pod"
+                                                    class="w-full px-4 py-3 rounded-lg bg-green-50 border-2 border-green-200 text-green-700 hover:bg-green-100">
+                                                    <i class="fas fa-upload"></i> Téléverser POD
+                                                </button>
+                                                <div id="pod-documents" class="space-y-2 min-h-[96px] mt-3"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Légende -->
+                    <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                        <h5 class="text-sm font-semibold text-gray-700 mb-3">Légende des statuts</h5>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                            <div class="flex items-center gap-2"><span
+                                    class="w-3 h-3 bg-blue-500 rounded-full"></span><span>Manuel (modifiable)</span>
+                            </div>
+                            <div class="flex items-center gap-2"><span
+                                    class="w-3 h-3 bg-purple-500 rounded-full"></span><span>Automatique</span></div>
+                            <div class="flex items-center gap-2"><span
+                                    class="w-3 h-3 bg-green-500 rounded-full"></span><span>Complété</span></div>
+                            <div class="flex items-center gap-2"><span
+                                    class="w-3 h-3 bg-yellow-500 rounded-full"></span><span>En attente</span></div>
+                        </div>
+                    </div>
+                </div>
+                <!-- ====== /STATUT DU DOSSIER (HTML) ====== -->
+
+
+
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: FILTRES AVANCÉS -->
+    <div id="advanced-filters-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass rounded-2xl w-full max-w-2xl">
+                <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                    <h3 class="text-xl font-bold text-gray-900">Filtres avancés</h3>
+                    <button id="btn-close-advanced-filters" class="text-gray-400 hover:text-gray-600 text-2xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Période de création</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Du</label>
+                                <input type="datetime-local" id="advanced-date-from"
+                                    class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Au</label>
+                                <input type="datetime-local" id="advanced-date-to"
+                                    class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Poids (kg)</label>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Minimum</label>
+                                <input type="number" id="weight-min" step="0.1"
+                                    class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">Maximum</label>
+                                <input type="number" id="weight-max" step="0.1"
+                                    class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Ville de départ</label>
+                            <input type="text" id="from-location-filter" placeholder="Casablanca..."
+                                class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Ville d'arrivée</label>
+                            <input type="text" id="to-location-filter" placeholder="Paris..."
+                                class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Transporteur</label>
+                        <input type="text" id="carrier-filter" placeholder="Royal Air Maroc..."
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Statut de validation</label>
+                        <select id="validation-filter"
+                            class="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-orange-500">
+                            <option value="">Tous</option>
+                            <option value="validated">Avec statuts validés</option>
+                            <option value="pending">En attente de validation</option>
+                            <option value="mixed">Partiellement validé</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="p-6 border-t border-gray-200 flex justify-between gap-4">
+                    <button id="btn-reset-advanced-filters"
+                        class="px-4 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors">
+                        <i class="fas fa-undo"></i> Réinitialiser
+                    </button>
+                    <div class="flex gap-3">
+                        <button id="btn-cancel-advanced-filters"
+                            class="px-4 py-2 rounded-lg bg-gray-500 text-white hover:bg-gray-600 transition-colors">Annuler</button>
+                        <button id="btn-apply-advanced-filters"
+                            class="px-4 py-2 rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors">
+                            <i class="fas fa-check"></i> Appliquer
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden inputs / Toast / Loader -->
+    <input type="file" id="csv-file-input" accept=".csv" class="hidden">
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-2"></div>
+    <div id="loading-overlay" class="fixed inset-0 bg-black/30 backdrop-blur-sm z-30 hidden grid place-items-center">
+        <div class="glass rounded-2xl p-6 flex items-center gap-3">
+            <div class="animate-spin w-7 h-7 border-4 border-orange-500 border-t-transparent rounded-full"></div>
+            <span class="text-gray-700 font-medium">Chargement...</span>
+        </div>
+    </div>
+
+    <!-- سكريبت التطبيق يضاف في Part 2 -->
+    <script>
+        /* ===== CONFIG GLOBALE (REPLACE ONLY THIS BLOCK) ===== */
+        const API_BASE = '/docket/api/dockets';
+
+        const DOC_ENDPOINTS = {
+            // backend expects /{id}/documents/{type}
+            list: (id, type) => `${API_BASE}/${id}/documents/${encodeURIComponent(type)}`,
+            // backend expects: multipart with "type" and single "file"
+            upload: (id) => `${API_BASE}/${id}/documents`,
+            // backend expects: /{id}/download?path=...
+            downloadByPath: (id, path) =>
+                `${API_BASE}/${id}/download?path=${encodeURIComponent(path)}`,
+            // backend expects: /{id}/documents/{type}/{filename}
+            remove: (id, type, filename) =>
+                `${API_BASE}/${id}/documents/${encodeURIComponent(type)}/${encodeURIComponent(filename)}`
+        };
+
+        const TIMELINE_ENDPOINTS = {
+            details: (id) => `${API_BASE}/${id}`, // إذا عندك controller آخر لهاذ الـGET
+            withValidation: (id) => `${API_BASE}/${id}/status-with-validation`,
+            validate: (id) => `${API_BASE}/${id}/validate-status`,
+            // ✅ fix: backend = /{id}/apply-timeline
+            applyPlan: (id) => `${API_BASE}/${id}/apply-timeline`,
+            availableStatuses: () => `${API_BASE}/available-statuses`,
+        };
+
+
+        const appState = {
+            currentPage: 0,
+            pageSize: 20,
+            totalElements: 0,
+            totalPages: 0,
+            dockets: [],
+            searchQuery: '',
+            statusFilter: '',
+            sortField: 'createdAt',
+            sortDirection: 'desc',
+            editingId: null,
+            currentDocketId: null,
+            lastStatsUpdate: null,
+            statsRefreshInterval: null,
+        };
+
+        const statusSystem = {
+            availableStatuses: [],
+            currentFilters: {
+                status: '',
+                searchTerm: '',
+                dateFrom: '',
+                dateTo: ''
+            }
+        };
+
+        /* ===== UTILITAIRES ===== */
+        const $ = (sel) => document.querySelector(sel);
+        const $$ = (sel) => document.querySelectorAll(sel);
+        const showLoading = () => $('#loading-overlay')?.classList.remove('hidden');
+        const hideLoading = () => $('#loading-overlay')?.classList.add('hidden');
+
+        function toast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const div = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
+            div.className = `glass rounded-lg px-4 py-3 text-white shadow-xl ${bgClass}`;
+            div.textContent = message;
+            container.appendChild(div);
+            setTimeout(() => { div.style.opacity = '0'; setTimeout(() => container.contains(div) && container.removeChild(div), 300); }, 2500);
+        }
+
+        function toLocalIsoNoZ(dt) {
+            const pad = (n) => String(n).padStart(2, '0');
+            return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}:${pad(dt.getSeconds())}`;
+        }
+        const formatDate = (s) => !s ? '-' : new Date(s).toLocaleString('fr-FR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        const formatDateForInput = (s) => !s ? '' : toLocalIsoNoZ(new Date(s)).slice(0, 16);
+
+        const statusClass = (status) => {
+            const s = (status || '').toLowerCase();
+            if (s.includes('ship')) return 'status-shipped';
+            if (s.includes('arrived')) return 'status-arrived';
+            if (s.includes('transfer')) return 'status-transfer';
+            if (s.includes('clear')) return 'status-cleared';
+            if (s.includes('livr') || s.includes('deliver')) return 'status-delivered';
+            if (s.includes('cancel')) return 'status-cancelled';
+            return 'status-pending';
+        };
+
+        async function getJson(url, options) {
+            const res = await fetch(url, options);
+            const text = await res.text().catch(() => '');
+            if (!res.ok) throw new Error(`HTTP ${res.status} @ ${url}${text ? ' — ' + text : ''}`);
+            try { return text ? JSON.parse(text) : {}; } catch { return {}; }
+        }
+        const unwrap = (resp) => (resp && (resp.ok === true || resp.success === true)) ? (resp.data ?? null) : resp;
+
+        /* ===== STATS DASHBOARD ===== */
+        function animateStatChange(id, newValue, oldValue = 0) {
+            const el = document.getElementById(id); if (!el) return;
+            const target = parseInt(newValue) || 0, start = parseInt(oldValue) || 0;
+            if (start === target) { el.textContent = target; return; }
+            el.classList.add('pulse-stat'); setTimeout(() => el.classList.remove('pulse-stat'), 600);
+            const duration = 800, startTime = Date.now(), diff = target - start;
+            const step = () => {
+                const p = Math.min((Date.now() - startTime) / duration, 1);
+                const ease = 1 - Math.pow(1 - p, 4);
+                el.textContent = Math.round(start + diff * ease);
+                if (p < 1) requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        }
+        function updateLastRefreshTime() {
+            const now = new Date();
+            $('#last-update').textContent = `Dernière mise à jour: ${now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+            appState.lastStatsUpdate = now;
+        }
+        async function fetchStats() {
+            try {
+                const stats = unwrap(await getJson(`${API_BASE}/stats`));
+                const getNum = (id) => parseInt(document.getElementById(id)?.textContent) || 0;
+                const old = {
+                    total: getNum('stat-total'), shipped: getNum('stat-shipped'), transfer: getNum('stat-transfer'),
+                    arrived: getNum('stat-arrived'), cleared: getNum('stat-cleared'), delivered: getNum('stat-delivered')
+                };
+                animateStatChange('stat-total', stats.totalDockets ?? '0', old.total);
+                animateStatChange('stat-shipped', stats.shippedDockets ?? '0', old.shipped);
+                animateStatChange('stat-transfer', stats.transferDockets ?? '0', old.transfer);
+                animateStatChange('stat-arrived', stats.arrivedDockets ?? '0', old.arrived);
+                animateStatChange('stat-cleared', stats.clearedDockets ?? '0', old.cleared);
+                animateStatChange('stat-delivered', stats.deliveredDockets ?? '0', old.delivered);
+
+                const serverUpdate = stats.lastUpdate || stats.timestamp;
+                if (serverUpdate) {
+                    const dt = typeof serverUpdate === 'number' ? new Date(serverUpdate) : new Date(serverUpdate);
+                    $('#last-update').textContent = `Dernière mise à jour: ${dt.toLocaleString('fr-FR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+                    appState.lastStatsUpdate = dt;
+                } else updateLastRefreshTime();
+
+                const newTotal = parseInt(stats.totalDockets) || 0;
+                if (old.total > 0 && newTotal > old.total) toast(`${newTotal - old.total} nouveau(x) dossier(s) ajouté(s)`, 'info');
+            } catch (e) { console.error(e); toast('Erreur lors de la récupération des statistiques', 'error'); }
+        }
+        function setupAutoRefresh() {
+            if (appState.statsRefreshInterval) clearInterval(appState.statsRefreshInterval);
+            appState.statsRefreshInterval = setInterval(async () => {
+                const dashboardActive = document.querySelector('.nav-item[data-section="dashboard"]')?.classList.contains('active');
+                if (dashboardActive && !document.hidden) await fetchStats();
+            }, 30000);
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                if ($('.nav-item[data-section="dashboard"]').classList.contains('active')) fetchStats();
+                else if ($('.nav-item[data-section="dockets"]').classList.contains('active')) fetchDockets();
+            }
+        });
+        function switchSection(name) {
+            $$('.section-content').forEach(s => s.classList.add('hidden'));
+            $$('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById(`section-${name}`)?.classList.remove('hidden');
+            document.querySelector(`[data-section="${name}"]`)?.classList.add('active');
+            if (name === 'dockets') fetchDockets();
+            else if (name === 'dashboard') fetchStats();
+        }
+
+        /* ===== FILTRAGE & RECHERCHE ===== */
+        async function loadAvailableStatuses() {
+            try {
+                const statuses = unwrap(await getJson(TIMELINE_ENDPOINTS.availableStatuses())) || [];
+                statusSystem.availableStatuses = statuses; renderStatusFilter(statuses);
+            } catch (e) {
+                console.error(e); toast('Erreur chargement des filtres de statuts', 'error');
+                renderStatusFilter([
+                    { statusName: 'Shipped', displayName: 'Expédié', count: 0 },
+                    { statusName: 'Arrived to final destination', displayName: 'Arrivé', count: 0 },
+                    { statusName: 'Transfer To WH', displayName: 'Transfert', count: 0 },
+                    { statusName: 'Cleared', displayName: 'Dédouané', count: 0 },
+                    { statusName: 'Delivered', displayName: 'Livré', count: 0 },
+                ]);
+            }
+        }
+        function renderStatusFilter(statuses) {
+            const sel = $('#status-filter'); if (!sel) return;
+            sel.innerHTML = '<option value="">Tous les statuts</option>';
+            statuses.forEach(s => {
+                const opt = document.createElement('option');
+                opt.value = s.statusName; opt.textContent = `${s.displayName || s.statusName} (${s.count || 0})`;
+                sel.appendChild(opt);
+            });
+        }
+        async function applyStatusFilter() {
+            const statusFilter = $('#status-filter')?.value || '';
+            const searchInput = $('#search-input')?.value.trim() || '';
+            statusSystem.currentFilters.status = statusFilter;
+            statusSystem.currentFilters.searchTerm = searchInput;
+
+            try {
+                showLoading();
+                const params = new URLSearchParams({ page: appState.currentPage, size: appState.pageSize, sort: `${appState.sortField},${appState.sortDirection}` });
+                if (statusFilter) params.set('status', statusFilter);
+                if (searchInput) params.set('q', searchInput);
+                const result = unwrap(await getJson(`${API_BASE}/filter?${params}`));
+                if (result?.content) {
+                    appState.dockets = result.content;
+                    appState.totalElements = result.totalElements;
+                    appState.totalPages = result.totalPages;
+                    renderDocketsTable(); renderPagination(); updateFilterBadge();
+                }
+            } catch (e) { console.error(e); toast('Erreur lors du filtrage', 'error'); }
+            finally { hideLoading(); }
+        }
+        let searchTimeout;
+        function setupQuickSearch() {
+            const input = $('#search-input'); if (!input) return;
+            const sug = $('#search-suggestions');
+            input.addEventListener('input', e => {
+                const term = e.target.value.trim();
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(async () => {
+                    if (term.length >= 2) await showSearchSuggestions(term); else hideSuggestions();
+                }, 300);
+            });
+            document.addEventListener('click', (e) => { if (!input.contains(e.target) && !sug.contains(e.target)) hideSuggestions(); });
+            input.addEventListener('keydown', (e) => {
+                const items = sug.querySelectorAll('.suggestion-item');
+                let idx = Array.from(items).findIndex(x => x.classList.contains('selected'));
+                if (e.key === 'ArrowDown') { e.preventDefault(); if (idx < items.length - 1) { if (idx >= 0) items[idx].classList.remove('selected'); items[idx + 1].classList.add('selected'); } }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); if (idx > 0) { items[idx].classList.remove('selected'); items[idx - 1].classList.add('selected'); } }
+                else if (e.key === 'Enter' && idx >= 0) { e.preventDefault(); items[idx].click(); }
+            });
+        }
+        async function showSearchSuggestions(term) {
+            try {
+                const params = new URLSearchParams({ term });
+                if (statusSystem.currentFilters.status) params.set('status', statusSystem.currentFilters.status);
+                const suggestions = unwrap(await getJson(`${API_BASE}/quick-search?${params}`));
+                if (suggestions?.length) renderSuggestions(suggestions); else hideSuggestions();
+            } catch (e) { console.error(e); hideSuggestions(); }
+        }
+        function renderSuggestions(list) {
+            const c = $('#search-suggestions'); if (!c) return;
+            c.innerHTML = list.map((d, i) => `
+    <div class="suggestion-item px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0 ${i === 0 ? 'selected' : ''}"
+         onclick="selectSuggestion('${d.docketNumber}', ${d.id})">
+      <div class="flex items-center justify-between">
+        <div>
+          <div class="font-medium text-gray-900">${d.docketNumber}</div>
+          <div class="text-sm text-gray-600">${d.sender || 'N/A'} → ${d.receiver || 'N/A'}</div>
+        </div>
+        <span class="status-badge ${statusClass(d.status)}">${d.status || 'N/A'}</span>
+      </div>
+    </div>`).join('');
+            c.classList.remove('hidden');
+        }
+        function hideSuggestions() { const c = $('#search-suggestions'); if (c) { c.classList.add('hidden'); c.innerHTML = ''; } }
+        function selectSuggestion(docketNumber, docketId) { const si = $('#search-input'); if (si) si.value = docketNumber; hideSuggestions(); showDocketDetails(docketId); }
+
+        function updateFilterBadge() {
+            const active = [];
+            if (statusSystem.currentFilters.status) {
+                const info = statusSystem.availableStatuses.find(s => s.statusName === statusSystem.currentFilters.status);
+                active.push({ type: 'status', value: statusSystem.currentFilters.status, display: info ? info.displayName : statusSystem.currentFilters.status });
+            }
+            if (statusSystem.currentFilters.searchTerm) {
+                active.push({ type: 'search', value: statusSystem.currentFilters.searchTerm, display: `"${statusSystem.currentFilters.searchTerm}"` });
+            }
+            const container = $('#active-filters-container');
+            if (active.length) {
+                container.innerHTML = `
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-gray-600">Filtres actifs:</span>
+        <div class="flex flex-wrap gap-2">
+          ${active.map(f => `<span class="filter-chip px-2 py-1 bg-orange-100 text-orange-700 rounded-full text-xs font-medium flex items-center gap-1">
+            ${f.display}<button class="hover:text-orange-900" onclick="removeFilter('${f.type}','${f.value}')">×</button>
+          </span>`).join('')}
+          <button onclick="clearAllFilters()" class="px-2 py-1 bg-gray-100 text-gray-700 rounded-full text-xs hover:bg-gray-200">Tout effacer</button>
+        </div>
+      </div>`;
+                container.classList.remove('hidden');
+            } else container.classList.add('hidden');
+        }
+        function removeFilter(type) {
+            if (type === 'status') { $('#status-filter').value = ''; statusSystem.currentFilters.status = ''; }
+            else if (type === 'search') { $('#search-input').value = ''; statusSystem.currentFilters.searchTerm = ''; }
+            appState.currentPage = 0; applyStatusFilter();
+        }
+        function clearAllFilters() {
+            $('#status-filter').value = ''; $('#search-input').value = '';
+            statusSystem.currentFilters = { status: '', searchTerm: '', dateFrom: '', dateTo: '' };
+            appState.currentPage = 0; applyStatusFilter();
+        }
+
+        /* ===== CHARGEMENT DOCKETS ===== */
+        async function fetchDockets() {
+            showLoading();
+            try {
+                const params = new URLSearchParams({ page: appState.currentPage, size: appState.pageSize, sort: `${appState.sortField},${appState.sortDirection}`, q: appState.searchQuery });
+                if (appState.statusFilter) params.set('status', appState.statusFilter);
+                const page = unwrap(await getJson(`${API_BASE}?${params}`));
+                const content = page?.content ?? page?.items ?? [];
+                const totalElements = page?.totalElements ?? content.length;
+                const totalPages = page?.totalPages ?? Math.max(1, Math.ceil(totalElements / (page?.size || appState.pageSize)));
+                appState.dockets = content; appState.totalElements = totalElements; appState.totalPages = totalPages;
+                renderDocketsTable(); renderPagination(); updateFilterBadge();
+            } catch (e) { console.error(e); toast('Erreur chargement des dossiers', 'error'); }
+            finally { hideLoading(); }
+        }
+        function renderDocketsTable() {
+            const tbody = $('#dockets-tbody'); if (!tbody) return;
+            tbody.innerHTML = '';
+            if (!appState.dockets.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="px-6 py-12 text-center text-gray-500">
+      <i class="fas fa-inbox text-3xl mb-3 text-gray-300"></i><div>Aucun dossier trouvé</div></td></tr>`;
+                return;
+            }
+            appState.dockets.forEach(d => {
+                const tr = document.createElement('tr'); tr.className = 'hover:bg-gray-50 transition-colors';
+                tr.innerHTML = `
+      <td class="px-6 py-4 text-gray-600">${d.id}</td>
+      <td class="px-6 py-4 font-medium text-gray-900">${d.docketNumber || '-'}</td>
+      <td class="px-6 py-4 text-gray-600">${formatDate(d.createdAt)}</td>
+      <td class="px-6 py-4 text-gray-800">${d.sender || '-'}</td>
+      <td class="px-6 py-4 text-gray-800">${d.receiver || '-'}</td>
+      <td class="px-6 py-4"><span class="status-badge ${statusClass(d.status)}">${d.status || 'Shipped'}</span></td>
+      <td class="px-6 py-4">
+        <div class="flex items-center justify-center gap-2">
+          <button class="btn-show px-2 py-1 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 text-xs font-medium transition-colors" data-id="${d.id}">
+            <i class="fas fa-eye"></i> SHOW
+          </button>
+          <button class="btn-edit px-2 py-1 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 text-xs font-medium transition-colors" data-id="${d.id}">
+            <i class="fas fa-edit"></i> UPDATE
+          </button>
+          <button class="btn-delete px-2 py-1 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 text-xs font-medium transition-colors" data-id="${d.id}">
+            <i class="fas fa-trash"></i> DELETE
+          </button>
+        </div>
+      </td>`;
+                tbody.appendChild(tr);
+            });
+            attachTableEvents();
+        }
+        function attachTableEvents() {
+            $$('.btn-show').forEach(b => b.onclick = (e) => showDocketDetails(e.currentTarget.dataset.id));
+            $$('.btn-edit').forEach(b => b.onclick = (e) => openDocketModal('edit', e.currentTarget.dataset.id));
+            $$('.btn-delete').forEach(b => b.onclick = (e) => deleteDocket(e.currentTarget.dataset.id));
+        }
+        function renderPagination() {
+            const info = $('#pagination-info'), prev = $('#btn-prev'), next = $('#btn-next');
+            if (info) {
+                info.textContent = appState.totalElements
+                    ? `${appState.currentPage * appState.pageSize + 1}-${Math.min((appState.currentPage + 1) * appState.pageSize, appState.totalElements)} sur ${appState.totalElements}`
+                    : '0-0 sur 0';
+            }
+            if (prev) { prev.disabled = appState.currentPage === 0; prev.onclick = () => { if (appState.currentPage > 0) { appState.currentPage--; applyStatusFilter(); } }; }
+            if (next) { next.disabled = appState.currentPage >= appState.totalPages - 1; next.onclick = () => { if (appState.currentPage < appState.totalPages - 1) { appState.currentPage++; applyStatusFilter(); } }; }
+        }
+
+        /* ===== MODALS & CRUD ===== */
+        function openDocketModal(mode = 'add', id = null) {
+            const overlay = $('#add-overlay'), form = $('#add-docket-form'), title = $('#add-docket-title');
+            if (!overlay || !form) return;
+            appState.editingId = (mode === 'edit') ? id : null;
+            title.textContent = (mode === 'edit') ? 'Modifier un Docket' : 'Ajouter un Docket';
+            form.reset();
+            if (mode === 'edit' && id) loadDocketForEdit(id, form);
+            overlay.classList.remove('hidden');
+        }
+        async function loadDocketForEdit(id, form) {
+            try {
+                const docket = unwrap(await getJson(`${API_BASE}/${id}`)); // ← استعمل نفس الـAPI_BASE
+                if (docket) {
+                    form.elements['docketNumber'].value = docket.docketNumber || '';
+                    form.elements['sender'].value = docket.sender || '';
+                    form.elements['receiver'].value = docket.receiver || '';
+                    form.elements['fromLocation'].value = docket.fromLocation || '';
+                    form.elements['toLocation'].value = docket.toLocation || '';
+                    form.elements['flight'].value = docket.flight || '';
+                    form.elements['carrier'].value = docket.carrier || '';
+                    form.elements['packageCount'].value = docket.packageCount || '';
+                    form.elements['weight'].value = docket.weight || '';
+                }
+            } catch (e) { console.error(e); toast('Erreur chargement des données', 'error'); }
+        }
+        function closeAddModal() { $('#add-overlay')?.classList.add('hidden'); appState.editingId = null; }
+
+        async function createDocket(data) {
+            showLoading();
+            try {
+                data.status = 'Shipped';
+                const result = unwrap(await getJson(API_BASE, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }));
+                if (!result || !(result.id || result.ok || result.success)) throw new Error('Création échouée');
+                toast('Dossier créé avec succès'); closeAddModal(); await Promise.all([applyStatusFilter(), fetchStats()]);
+            } catch (e) { console.error(e); toast(e.message || 'Erreur création', 'error'); }
+            finally { hideLoading(); }
+        }
+        async function updateDocket(id, data) {
+            showLoading();
+            try {
+                const result = unwrap(await getJson(`${API_BASE}/${id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }));
+                if (!result || !(result.id || result.ok || result.success)) throw new Error('Modification échouée');
+                toast('Dossier modifié avec succès'); closeAddModal(); await Promise.all([applyStatusFilter(), fetchStats()]);
+            } catch (e) { console.error(e); toast(e.message || 'Erreur modification', 'error'); }
+            finally { hideLoading(); }
+        }
+        async function deleteDocket(id) {
+            if (!confirm('Supprimer ce dossier définitivement ?')) return;
+            showLoading();
+            try {
+                const res = await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+                if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(t || 'Erreur suppression'); }
+                toast('Dossier supprimé avec succès'); await Promise.all([applyStatusFilter(), fetchStats()]);
+            } catch (e) { console.error(e); toast(e.message || 'Erreur suppression', 'error'); }
+            finally { hideLoading(); }
+        }
+
+        /* ===== DETAILS + TIMELINE ===== */
+        /* === SHOW DETAILS (calls timeline + docs) === */
+        async function showDocketDetails(id) {
+            try {
+                showLoading();
+                const docket = unwrap(await getJson(`${API_BASE}/${id}`));
+                if (!docket) throw new Error('Dossier introuvable');
+
+                appState.currentDocketId = id;
+
+                // Header + info
+                document.getElementById('details-title').textContent = `Dossier ${docket.docketNumber || id}`;
+                const detailsGrid = document.getElementById('details-grid');
+                detailsGrid.innerHTML = `
+      <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500">N° Dossier</div>
+        <div class="font-bold text-xl text-blue-900">${docket.docketNumber || '-'}</div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500">Expéditeur</div>
+        <div class="font-semibold text-green-900">${docket.sender || '-'}</div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500">Destinataire</div>
+        <div class="font-semibold text-purple-900">${docket.receiver || '-'}</div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500">Poids</div>
+        <div class="font-semibold text-orange-900">${docket.weight ? docket.weight + ' kg' : '-'}</div>
+      </div>
+      <div class="bg-white border border-gray-200 rounded-xl p-4">
+        <div class="text-xs text-gray-500">Statut</div>
+        <span class="status-badge ${statusClass(docket.status)}">${docket.status || 'Shipped'}</span>
+      </div>`;
+
+                // Timeline (with current validation state)
+                await loadTimelineWithValidation(id);
+
+                // Documents
+                await loadDocumentsUI(id);
+
+                // Wire preview/apply buttons (مرة وحدة كل عرض)
+                const btnPrev = document.getElementById('btn-preview-timeline');
+                const btnApply = document.getElementById('btn-apply-timeline');
+                if (btnPrev) {
+                    btnPrev.onclick = () => previewTimelineLocally();
+                }
+                if (btnApply) {
+                    btnApply.onclick = async () => {
+                        try {
+                            const anchor = document.getElementById('lta-input')?.value;
+                            const dt = anchor ? new Date(anchor) : new Date();
+                            const noZ = toLocalIsoNoZ(dt); // مهم: LocalDateTime بلا Z
+                            showLoading();
+                            await getJson(TIMELINE_ENDPOINTS.applyPlan(appState.currentDocketId), {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({ anchorDate: noZ, overwrite: true })
+                            });
+                            toast('Timeline appliquée');
+                            await loadTimelineWithValidation(appState.currentDocketId);
+                        } catch (e) { toast(e.message || 'Erreur application', 'error'); }
+                        finally { hideLoading(); }
+                    };
+                }
+
+                document.getElementById('modal-details').classList.remove('hidden');
+            } catch (e) {
+                console.error(e);
+                toast('Erreur chargement des détails', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        /** 🧩 إصلاح أساسي: ما كنولدّوش أي عنصر بــ id = status-progress-bar داخل الكونتينر باش نتفادو التكرار.
+                *  كنستعملو غير progress bar اللي فوق (واحد ووحيد ف الصفحة)
+                */
+        /* === Timeline (server state) === */
+        async function loadTimelineWithValidation(docketId) {
+            const container = document.getElementById('timeline-container');
+            if (!container) return;
+
+            try {
+                container.innerHTML = '';
+                const statuses = unwrap(await getJson(TIMELINE_ENDPOINTS.withValidation(docketId))) || [];
+
+                updateProgressBar(statuses);
+
+                if (!statuses.length) {
+                    container.innerHTML = `
+        <div class="text-center text-gray-500 py-8">
+          <i class="fas fa-clock text-4xl mb-3 text-gray-300"></i>
+          <div>Aucune étape configurée</div>
+        </div>`;
+                    return;
+                }
+
+                statuses.forEach((st, idx) => {
+                    container.appendChild(createStatusRow(st, idx, docketId));
+                });
+            } catch (e) {
+                console.error(e);
+                container.innerHTML = `
+      <div class="text-red-600 text-center py-8">
+        <i class="fas fa-exclamation-triangle text-2xl mb-2"></i>
+        <div>Erreur lors du chargement de la timeline</div>
+      </div>`;
+            }
+        }
+
+        /* === Build one row (editable date if not validated) === */
+        function createStatusRow(status, index, docketId) {
+            const isValidated = !!status.isValidated;
+            const row = document.createElement('div');
+            row.className =
+                `timeline-step bg-white border border-gray-200 rounded-xl p-4 shadow-sm ` +
+                (isValidated ? 'validation-completed' : 'validation-pending');
+
+            const inputVal = status.date ? formatDateForInput(status.date) : '';
+            const badgeClass = isValidated ? 'bg-green-100 text-green-700' : 'bg-yellow-50 text-yellow-700';
+            const badgeText = isValidated ? 'Complété' : 'En attente';
+            const dotClass = isValidated ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-700';
+
+            row.innerHTML = `
+    <div class="flex items-start gap-4">
+      <div class="timeline-dot ${dotClass}">${index + 1}</div>
+      <div class="flex-1">
+        <div class="flex items-center justify-between mb-2">
+          <div class="font-semibold text-gray-900">${status.statusName}</div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs px-2 py-0.5 rounded-full ${badgeClass}">${badgeText}</span>
+            ${status.statusType === 'MANUAL'
+                    ? '<span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Manuel</span>'
+                    : '<span class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Auto</span>'}
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="datetime-local"
+                 class="status-date-input px-3 py-2 border rounded-lg flex-1"
+                 value="${inputVal}" ${isValidated ? 'disabled' : ''}>
+
+          <button class="status-validate-btn px-3 py-2 rounded-lg text-sm font-medium transition-colors
+                 ${isValidated ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-orange-500 text-white hover:bg-orange-600'}"
+                 ${isValidated ? 'disabled' : ''}>
+            ${isValidated ? 'VALIDÉ' : 'VALIDER'}
+          </button>
+        </div>
+
+        <div class="text-xs text-gray-500 mt-1">
+          ${status.date ? 'Date: ' + formatDate(status.date) : 'Pas de date définie'}<br>
+          <span class="${isValidated ? 'text-green-600 font-medium' : 'text-gray-400'}">
+            ${isValidated ? ('Validé par ' + (status.validatedBy || 'System')) : 'Non validé'}
+          </span>
+        </div>
+      </div>
+    </div>`;
+
+            // Enable validation with user date (LocalDateTime no Z)
+            if (!isValidated) {
+                const btn = row.querySelector('.status-validate-btn');
+                const input = row.querySelector('.status-date-input');
+                btn.onclick = async () => {
+                    try {
+                        const chosen = input.value ? new Date(input.value) : new Date();
+                        const noZ = toLocalIsoNoZ(chosen);             // ← بلا Z
+                        await validateStatusApi(docketId, status.statusName, noZ);
+                        toast(`Statut "${status.statusName}" validé`);
+                        await loadTimelineWithValidation(docketId);     // rerender timeline + progress
+                    } catch (e) {
+                        toast(e.message || 'Erreur validation', 'error');
+                    }
+                };
+            }
+
+            return row;
+        }
+        function createEnhancedStatusElement(status, index, docketId) {
+            const isValidated = !!status.isValidated;
+            const div = document.createElement('div');
+            div.className = `timeline-step bg-white border border-gray-200 rounded-xl p-4 shadow-sm ${isValidated ? 'validation-completed' : 'validation-pending'}`;
+            const inputValue = status.date ? formatDateForInput(status.date) : '';
+            const badgeClass = isValidated ? 'bg-green-100 text-green-700' : 'bg-yellow-50 text-yellow-700';
+            const badgeText = isValidated ? 'Complété' : 'En attente';
+            const dotClass = isValidated ? 'bg-green-500 text-white' : 'bg-gray-100 text-gray-700';
+
+            div.innerHTML = `
+    <div class="flex items-start gap-4">
+      <div class="timeline-dot ${dotClass}">${index + 1}</div>
+      <div class="flex-1">
+        <div class="flex items-center justify-between mb-2">
+          <div class="font-semibold text-gray-900">${status.statusName}</div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs px-2 py-0.5 rounded-full ${badgeClass}">${badgeText}</span>
+            ${status.statusType === 'MANUAL'
+                    ? '<span class="text-xs px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">Manuel</span>'
+                    : '<span class="text-xs px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">Auto</span>'}
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <input type="datetime-local" class="status-date-input px-3 py-2 border rounded-lg flex-1"
+                 value="${inputValue}" ${isValidated ? 'disabled' : ''}>
+          <button class="status-validate-btn px-3 py-2 rounded-lg text-sm font-medium transition-colors
+            ${isValidated ? 'bg-gray-300 text-gray-500 cursor-not-allowed' : 'bg-orange-500 text-white hover:bg-orange-600'}"
+            ${isValidated ? 'disabled' : ''}>
+            ${isValidated ? 'VALIDÉ' : 'VALIDER'}
+          </button>
+        </div>
+        <div class="text-xs text-gray-500 mt-1">
+          ${status.date ? 'Date: ' + formatDate(status.date) : 'Pas de date définie'}<br>
+          <span class="${isValidated ? 'text-green-600 font-medium' : 'text-gray-400'}">
+            ${isValidated ? ('Validé par ' + (status.validatedBy || 'System')) : 'Non validé'}
+          </span>
+        </div>
+      </div>
+    </div>`;
+
+            if (!isValidated) {
+                const btn = div.querySelector('.status-validate-btn');
+                const input = div.querySelector('.status-date-input');
+                btn.onclick = async () => {
+                    try {
+                        const dt = input.value ? new Date(input.value) : new Date();
+                        await validateStatusApi(docketId, status.statusName, toLocalIsoNoZ(dt));
+                        toast(`Statut "${status.statusName}" validé avec succès`);
+                        await loadTimelineWithValidation(docketId);
+                        await fetchStats(); // تحديث العداد العام
+                    } catch (e) { console.error(e); toast(e.message || 'Erreur validation', 'error'); }
+                };
+            }
+            return div;
+        }
+        /* === Progress bar (unique id) === */
+        function updateProgressBar(statuses) {
+            const validated = statuses.filter(s => s.isValidated).length;
+            const total = statuses.length || 0;
+            const pct = total ? Math.round((validated / total) * 100) : 0;
+            const bar = document.getElementById('status-progress-bar');
+            const txt = document.getElementById('progress-text');
+            if (bar) bar.style.width = pct + '%';
+            if (txt) txt.textContent = pct + '%';
+        }
+        function getCurrentStatusName(list) { const v = list.find(s => s.isValidated); return v ? v.statusName : (list[0]?.statusName || 'Aucun statut'); }
+        async function validateStatusApi(docketId, statusName, validatedAt) {
+            return unwrap(await getJson(TIMELINE_ENDPOINTS.validate(docketId), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ statusName, validatedAt })
+            }));
+        }
+
+        /* ===== TIMELINE PREVIEW/APPLY PLAN ===== */
+        /** Preview: فقط UI — كنستعمل القيمة من input#lta-input كـ anchor ونبيّنو تواريخ مقترحة محليًا */
+
+        /* === Preview (UI only): يملأ الحقول القابلة للتعديل انطلاقاً من anchor === */
+        function previewTimelineLocally() {
+            const anchorInput = document.getElementById('lta-input');
+            if (!anchorInput || !appState.currentDocketId) return;
+
+            const anchor = anchorInput.value ? new Date(anchorInput.value) : new Date();
+
+            // offsets تقديرية — بدّلهم حسب البزنس
+            const dayOffsets = {
+                'Shipped': -2,
+                'Arrived to final destination': 0,
+                'Transfer To WH': 1,
+                'Cleared': 2,
+                'Delivered': 3
+            };
+
+            document.querySelectorAll('#timeline-container .timeline-step').forEach(step => {
+                const name = step.querySelector('.font-semibold')?.textContent?.trim();
+                const input = step.querySelector('.status-date-input');
+
+                // نخلي فقط غير اللي مازال ما تْفالداوش
+                const isDisabled = input?.hasAttribute('disabled');
+                if (!name || !input || isDisabled) return;
+
+                const d = new Date(anchor);
+                const offset = (dayOffsets[name] ?? 0);
+                d.setDate(d.getDate() + offset);
+                input.value = toLocalIsoNoZ(d).slice(0, 16); // for datetime-local
+            });
+
+            toast('Prévisualisation locale appliquée');
+        }
+
+        /** Apply: نبعثو الـplan للباك (إذا كاين endpoint)؛ وإلا نخليو validation بالبوطن لكل سطر */
+        async function applyTimelinePlan() {
+            if (!appState.currentDocketId) return;
+            // جمع القيم من UI
+            const plan = [];
+            $$('#timeline-container .timeline-step').forEach(step => {
+                const name = step.querySelector('.font-semibold')?.textContent?.trim();
+                const input = step.querySelector('.status-date-input');
+                const isDisabled = input?.disabled;
+                if (name && input && !isDisabled && input.value) {
+                    plan.push({ statusName: name, targetAt: toLocalIsoNoZ(new Date(input.value)) });
+                }
+            });
+            if (!plan.length) { toast("Aucune date modifiable à appliquer", 'info'); return; }
+
+            try {
+                showLoading();
+                // إذا الـbackend ما فيهـاش endpoint: دير try/catch — إذا فشل، نطبّق UI message فقط
+                const res = await fetch(TIMELINE_ENDPOINTS.applyPlan(appState.currentDocketId), {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan })
+                });
+                if (!res.ok) throw new Error(await res.text().catch(() => ''));
+                toast('Plan de timeline appliqué avec succès'); await loadTimelineWithValidation(appState.currentDocketId);
+            } catch (e) {
+                console.warn('applyTimelinePlan fallback:', e.message || e);
+                toast('Le backend ne supporte pas l’application globale du plan. Utilisez VALIDER par statut.', 'info');
+            } finally { hideLoading(); }
+        }
+
+        /* ===== DOCUMENTS (LTA / POD) ===== */
+        async function loadDocuments(docketId, type /* 'LTA' | 'POD' */) {
+            try {
+                const resp = unwrap(await getJson(DOC_ENDPOINTS.list(docketId, type)));
+                const list = Array.isArray(resp) ? resp : (resp?.documents || resp?.data || []);
+                renderDocuments(list, type, docketId);
+            } catch (e) {
+                console.error(e);
+                renderDocuments([], type, docketId);
+            }
+        }
+
+        function renderDocuments(list, type, docketId) {
+            const wrapId = type === 'LTA' ? '#lta-documents' : '#pod-documents';
+            const wrap = document.querySelector(wrapId);
+            if (!wrap) return;
+
+            if (!list.length) {
+                wrap.innerHTML = `<div class="text-sm text-gray-500">Aucun document ${type}.</div>`;
+                return;
+            }
+
+            // نحاول نستنتج filename و path من العناصر الراجعة
+            wrap.innerHTML = list.map(doc => {
+                const filename = doc.filename || doc.name || doc.fileName || (doc.path ? doc.path.split('/').pop() : 'document');
+                const path = doc.path || doc.filePath || doc.absolutePath || '';
+                const sizeKB = doc.size ? Math.round(doc.size / 1024) + ' KB' : '';
+                const created = doc.createdAt ? ('• ' + formatDate(doc.createdAt)) : '';
+
+                return `
+            <div class="flex items-center justify-between p-2 border border-gray-200 rounded-lg">
+                <div class="flex items-center gap-2">
+                <i class="far fa-file text-gray-500"></i>
+                <div>
+                    <div class="text-sm font-medium text-gray-900">${filename}</div>
+                    <div class="text-xs text-gray-500">${sizeKB} ${created}</div>
+                </div>
+                </div>
+                <div class="flex items-center gap-2">
+                ${path ? `
+                    <a class="px-2 py-1 text-xs rounded bg-gray-100 hover:bg-gray-200"
+                    href="${DOC_ENDPOINTS.downloadByPath(docketId, path)}">
+                    <i class="fas fa-download"></i> Download
+                    </a>` : ''
+                    }
+                <button class="px-2 py-1 text-xs rounded bg-red-100 text-red-700 hover:bg-red-200"
+                        onclick="deleteDocument('${docketId}','${type}','${filename}')">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+                </div>
+            </div>`;
+            }).join('');
+        }
+
+        // expose for inline onclick
+        window.deleteDocument = async function (docketId, type, filename) {
+            if (!confirm('Supprimer ce document ?')) return;
+            try {
+                showLoading();
+                const res = await fetch(DOC_ENDPOINTS.remove(docketId, type, filename), { method: 'DELETE' });
+                if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(t || 'Erreur suppression'); }
+                toast('Document supprimé');
+                await loadDocuments(docketId, type);
+            } catch (e) { console.error(e); toast(e.message || 'Erreur suppression', 'error'); }
+            finally { hideLoading(); }
+        };
+
+        async function uploadDocuments(type, files) {
+            if (!appState.currentDocketId || !files?.length) return;
+            try {
+                showLoading();
+                // ارفع بالواحد باش نلتزمو مع signature ديال الـbackend
+                for (const f of Array.from(files)) {
+                    const form = new FormData();
+                    form.append('type', type);
+                    form.append('file', f); // ✅ backend expects 'file'
+                    const res = await fetch(DOC_ENDPOINTS.upload(appState.currentDocketId), { method: 'POST', body: form });
+                    if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(t || 'Upload error'); }
+                }
+                toast(`${files.length} document(s) ${type} téléversé(s)`);
+                await loadDocuments(appState.currentDocketId, type);
+            } catch (e) { console.error(e); toast(e.message || 'Erreur upload', 'error'); }
+            finally { hideLoading(); }
+        }
+
+        async function deleteDocument(docketId, docId, category) {
+            if (!confirm('Supprimer ce document ?')) return;
+            try {
+                showLoading();
+                const res = await fetch(DOC_ENDPOINTS.remove(docketId, docId), { method: 'DELETE' });
+                if (!res.ok) { const t = await res.text().catch(() => ''); throw new Error(t || 'Erreur suppression'); }
+                toast('Document supprimé'); await loadDocuments(docketId, category);
+            } catch (e) { console.error(e); toast(e.message || 'Erreur suppression', 'error'); }
+            finally { hideLoading(); }
+        }
+        window.deleteDocument = deleteDocument; // expose for inline onclick
+
+        /* Drag & Drop zones */
+        function wireDropZone(zoneEl, type) {
+            if (!zoneEl) return;
+            const fileInput = (type === 'LTA') ? $('#lta-file') : $('#pod-file');
+            zoneEl.addEventListener('dragover', e => { e.preventDefault(); zoneEl.classList.add('dragover'); });
+            zoneEl.addEventListener('dragleave', () => zoneEl.classList.remove('dragover'));
+            zoneEl.addEventListener('drop', (e) => {
+                e.preventDefault(); zoneEl.classList.remove('dragover');
+                const files = e.dataTransfer?.files; if (files?.length) uploadDocuments(type, files);
+            });
+            const btn = (type === 'LTA') ? $('#btn-upload-lta') : $('#btn-upload-pod');
+            btn.onclick = () => fileInput.click();
+            fileInput.onchange = (e) => uploadDocuments(type, e.target.files);
+        }
+
+
+        /* ===== EVENT WIRING ===== */
+        function setupFilterEvents() {
+            const sf = $('#status-filter');
+            if (sf) { sf.addEventListener('change', () => { statusSystem.currentFilters.status = sf.value; appState.currentPage = 0; applyStatusFilter(); }); }
+            const si = $('#search-input');
+            if (si) { si.addEventListener('input', (e) => { clearTimeout(searchTimeout); searchTimeout = setTimeout(() => { statusSystem.currentFilters.searchTerm = e.target.value.trim(); appState.searchQuery = e.target.value.trim(); appState.currentPage = 0; applyStatusFilter(); }, 300); }); }
+            const clearBtn = $('#btn-clear-filters'); if (clearBtn) clearBtn.addEventListener('click', clearAllFilters);
+            const refreshBtn = $('#btn-refresh'); if (refreshBtn) refreshBtn.addEventListener('click', () => { loadAvailableStatuses(); fetchDockets(); });
+        }
+        function setupModalEvents() {
+            $('#btn-add-docket')?.addEventListener('click', () => { switchSection('dockets'); setTimeout(() => openDocketModal('add'), 50); });
+            $('#btn-close-add')?.addEventListener('click', closeAddModal);
+            $('#btn-cancel-add')?.addEventListener('click', closeAddModal);
+
+            const form = $('#add-docket-form');
+            if (form) {
+                form.onsubmit = (e) => {
+                    e.preventDefault();
+                    const fd = new FormData(e.target);
+                    const data = {
+                        docketNumber: fd.get('docketNumber')?.trim(),
+                        sender: fd.get('sender')?.trim(),
+                        receiver: fd.get('receiver')?.trim(),
+                        fromLocation: fd.get('fromLocation')?.trim(),
+                        toLocation: fd.get('toLocation')?.trim(),
+                        flight: fd.get('flight')?.trim(),
+                        carrier: fd.get('carrier')?.trim(),
+                        packageCount: fd.get('packageCount') ? parseInt(fd.get('packageCount')) : null,
+                        weight: fd.get('weight') ? parseFloat(fd.get('weight')) : null
+                    };
+                    if (appState.editingId) updateDocket(appState.editingId, data); else createDocket(data);
+                };
+            }
+            $('#btn-close-details')?.addEventListener('click', () => $('#modal-details')?.classList.add('hidden'));
+            $('#manual-refresh')?.addEventListener('click', fetchStats);
+
+            // Timeline preview/apply
+            $('#btn-preview-timeline')?.addEventListener('click', previewTimelineLocally);
+            $('#btn-apply-timeline')?.addEventListener('click', applyTimelinePlan);
+
+            // Upload zones
+            wireDropZone($('#zone-lta'), 'LTA');
+            wireDropZone($('#zone-pod'), 'POD');
+        }
+        function setupPaginationEvents() {
+            const ps = $('#page-size');
+            if (ps) { ps.onchange = (e) => { appState.pageSize = parseInt(e.target.value); appState.currentPage = 0; applyStatusFilter(); }; }
+        }
+
+        /* ===== INITIALISATION ===== */
+        function initializeFilteringSystem() { setupFilterEvents(); setupQuickSearch(); loadAvailableStatuses(); }
+        function initializeUI() {
+            setupModalEvents(); setupPaginationEvents();
+            ['stat-total', 'stat-shipped', 'stat-transfer', 'stat-arrived', 'stat-cleared', 'stat-delivered'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && el.textContent.includes('Chargement')) el.innerHTML = '<span class="loading-dots">Chargement</span>';
+            });
+        }
+        function initializeFrontend() {
+            console.log('🚀 Initialisation complète du frontend...');
+            setupAutoRefresh();
+            initializeFilteringSystem();
+            initializeUI();
+            $$('.nav-item').forEach(item => item.onclick = () => switchSection(item.dataset.section));
+            fetchStats(); switchSection('dashboard');
+            console.log('✅ Frontend entièrement initialisé et prêt!');
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initializeFrontend);
+        else initializeFrontend();
+        /* === Documents UI (LTA/POD) — نفس المنطق اللي عندك، جامع هنا باش تكون نسخة مكتفية ذاتياً === */
+        async function loadDocumentsUI(docketId) {
+            try {
+                const [ltaDocs, podDocs] = await Promise.all([
+                    listDocuments(docketId, 'LTA'),
+                    listDocuments(docketId, 'POD')
+                ]);
+                renderDocs('lta', docketId, ltaDocs);
+                renderDocs('pod', docketId, podDocs);
+                wireUpload(docketId);
+            } catch {
+                renderDocs('lta', docketId, []);
+                renderDocs('pod', docketId, []);
+                wireUpload(docketId);
+            }
+        }
+
+        async function listDocuments(docketId, type) {
+            const res = unwrap(await getJson(DOC_ENDPOINTS.list(docketId, type)));
+            return Array.isArray(res) ? res : (res?.items || []);
+        }
+        function buildDownloadUrl(docketId, type, filename) {
+            // كتوفر جوج صيغ في الباك — فضّلت مسار filename مباشر
+            return DOC_ENDPOINTS.remove(docketId, type, filename).replace('/documents/', '/download/');
+        }
+
+        function renderDocs(kind, docketId, docs) {
+            const c = document.getElementById(`${kind}-documents`);
+            c.innerHTML = '';
+            if (!docs.length) {
+                c.innerHTML = `<div class="text-gray-500 text-center py-6">
+      <i class="fas fa-file text-2xl mb-2 text-gray-300"></i>
+      Aucun document ${kind.toUpperCase()}
+    </div>`;
+                return;
+            }
+            docs.forEach(doc => {
+                const name = doc.fileName || doc.filename || doc.name || 'document';
+                const url = DOC_ENDPOINTS.downloadByPath
+                    ? DOC_ENDPOINTS.downloadByPath(docketId, doc.path || name)
+                    : buildDownloadUrl(docketId, kind.toUpperCase(), name);
+
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between p-3 border rounded-lg bg-white';
+                row.innerHTML = `
+      <div class="flex items-center gap-3">
+        <i class="fas fa-file-alt text-blue-500"></i>
+        <div class="min-w-0">
+          <div class="font-medium text-sm truncate">${name}</div>
+          <div class="text-xs text-gray-500">${formatDate(doc.uploadedAt || doc.createdAt)}</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="${url}" class="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200" download>
+          <i class="fas fa-download"></i>
+        </a>
+        <button class="px-2 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200">
+          <i class="fas fa-trash"></i>
+        </button>
+      </div>`;
+
+                row.querySelector('button').onclick = async () => {
+                    if (!confirm('Supprimer ce document ?')) return;
+                    try {
+                        await getJson(DOC_ENDPOINTS.remove(docketId, kind.toUpperCase(), name), { method: 'DELETE' });
+                        toast('Document supprimé');
+                        await loadDocumentsUI(docketId);
+                    } catch (e) { toast(e.message || 'Erreur suppression', 'error'); }
+                };
+
+                c.appendChild(row);
+            });
+        }
+
+        function wireUpload(docketId) {
+            const ltaBtn = document.getElementById('btn-upload-lta');
+            const podBtn = document.getElementById('btn-upload-pod');
+            const ltaFile = document.getElementById('lta-file');
+            const podFile = document.getElementById('pod-file');
+
+            if (ltaBtn) ltaBtn.onclick = () => ltaFile.click();
+            if (podBtn) podBtn.onclick = () => podFile.click();
+
+            if (ltaFile) ltaFile.onchange = (e) => {
+                const f = e.target.files[0];
+                if (f) doUpload(docketId, f, 'LTA');
+                e.target.value = '';
+            };
+            if (podFile) podFile.onchange = (e) => {
+                const f = e.target.files[0];
+                if (f) doUpload(docketId, f, 'POD');
+                e.target.value = '';
+            };
+
+            ['lta-documents', 'pod-documents'].forEach(id => {
+                const c = document.getElementById(id);
+                if (!c) return;
+                c.addEventListener('dragover', e => { e.preventDefault(); c.classList.add('dragover'); });
+                c.addEventListener('dragleave', e => { e.preventDefault(); c.classList.remove('dragover'); });
+                c.addEventListener('drop', e => {
+                    e.preventDefault(); c.classList.remove('dragover');
+                    const files = [...e.dataTransfer.files];
+                    if (files.length) {
+                        const t = id.includes('lta') ? 'LTA' : 'POD';
+                        files.forEach(f => doUpload(docketId, f, t));
+                    }
+                });
+            });
+        }
+
+        async function doUpload(docketId, file, type) {
+            try {
+                showLoading();
+                const form = new FormData();
+                form.append('type', type);
+                form.append('file', file);
+                await fetch(DOC_ENDPOINTS.upload(docketId), { method: 'POST', body: form }).then(r => {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                });
+                toast(`Document ${type} uploadé`);
+                await loadDocumentsUI(docketId);
+            } catch (e) {
+                toast(e.message || `Erreur upload ${type}`, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+        /* ===== DETAILS + TIMELINE + DOCS ===== */
+        async function showDocketDetails(id) {
+            try {
+                showLoading();
+                const d = await fetchDocketById(id); appState.currentDocketId = id;
+
+                document.getElementById('details-title').textContent = `Dossier ${d.docketNumber || id}`;
+                document.getElementById('details-grid').innerHTML = `
+          <div class="bg-white border border-gray-200 rounded-xl p-4"><div class="text-xs text-gray-500">N° Dossier</div><div class="font-bold text-xl text-blue-900">${d.docketNumber || '-'}</div></div>
+          <div class="bg-white border border-gray-200 rounded-xl p-4"><div class="text-xs text-gray-500">Expéditeur</div><div class="font-semibold text-green-900">${d.sender || '-'}</div></div>
+          <div class="bg-white border border-gray-200 rounded-xl p-4"><div class="text-xs text-gray-500">Destinataire</div><div class="font-semibold text-purple-900">${d.receiver || '-'}</div></div>
+          <div class="bg-white border border-gray-200 rounded-xl p-4"><div class="text-xs text-gray-500">Poids</div><div class="font-semibold text-orange-900">${d.weight ? d.weight + ' kg' : '-'}</div></div>
+          <div class="bg-white border border-gray-200 rounded-xl p-4"><div class="text-xs text-gray-500">Statut</div><span class="status-badge ${statusClass(d.status)}">${d.status || 'Pending'}</span></div>
+        `;
+
+                const ltaInput = document.getElementById('lta-input');
+                const container = document.getElementById('timeline-container');
+
+                async function renderPlanned(ltaNoZ) {
+                    try {
+                        const planned = await loadPlannedTimeline(id, ltaNoZ);
+                        const list = planned?.statuses || planned?.items || [];
+                        container.innerHTML = `
+              <div class="text-center text-sm text-gray-600 mb-3">
+                Statut actuel: <span class="font-semibold">${(list.find(s => s.validatedAt)?.statusName) || (d.status || 'Shipped')}</span>
+              </div>`;
+                        if (!list.length) {
+                            container.innerHTML += `<div class="text-center text-gray-500 py-8"><i class="fas fa-clock text-4xl mb-3 text-gray-300"></i><div>Aucune étape</div></div>`;
+                            return;
+                        }
+                        container.innerHTML += '';
+                        container.innerHTML = container.innerHTML; // keep header
+
+                        // clear then append
+                        const savedHeader = container.firstChild;
+                        container.innerHTML = '';
+                        container.appendChild(savedHeader);
+
+                        list.forEach((s, idx) => {
+                            const plannedDate = s.plannedAt ? new Date(s.plannedAt) : null;
+                            const inputValue = plannedDate ? toLocalIsoNoZ(plannedDate).slice(0, 16) : '';
+                            const wrap = document.createElement('div');
+                            wrap.className = 'bg-white border border-gray-200 rounded-xl p-4 shadow-sm';
+                            wrap.innerHTML = `
+                <div class="flex items-start gap-4">
+                  <div class="timeline-dot bg-gray-100 text-gray-700">${idx + 1}</div>
+                  <div class="flex-1">
+                    <div class="flex items-center justify-between mb-2">
+                      <div class="font-semibold text-gray-900">${s.statusName || 'Status'}</div>
+                      <span class="text-xs px-2 py-0.5 rounded-full ${s.validatedAt ? 'bg-green-100 text-green-700' : 'bg-yellow-50 text-yellow-700'}">
+                        ${s.validatedAt ? 'Validé' : 'En attente'}
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <input type="datetime-local" class="px-3 py-2 border rounded-lg flex-1" value="${inputValue}">
+                      <button class="px-3 py-2 rounded-lg bg-orange-500 text-white hover:bg-orange-600 text-sm font-medium">VALIDER</button>
+                    </div>
+                    <div class="text-xs text-gray-500 mt-1">${s.plannedAt ? 'Planifié: ' + formatDate(s.plannedAt) : ''}</div>
+                  </div>
+                </div>`;
+                            const btn = wrap.querySelector('button'); const inp = wrap.querySelector('input');
+                            if (s.validatedAt) { inp.disabled = true; btn.disabled = true; btn.classList.add('opacity-60', 'cursor-not-allowed'); }
+                            btn.onclick = async () => {
+                                try {
+                                    // احترم LocalDateTime: بلا Z
+                                    const v = inp.value ? new Date(inp.value) : new Date();
+                                    const noZ = toLocalIsoNoZ(v);
+                                    await validateStatusApi(id, s.statusName, noZ);
+                                    toast(`Statut "${s.statusName}" validé`);
+                                    await renderPlanned(ltaNoZ);
+                                } catch (e) { toast(e.message || 'Erreur validation', 'error'); }
+                            };
+                            container.appendChild(wrap);
+                        });
+                    } catch (e) {
+                        container.innerHTML = `<div class="text-red-600 text-center py-8">${e.message || 'Erreur timeline'}</div>`;
+                    }
+                }
+
+                document.getElementById('btn-preview-timeline').onclick = () => {
+                    const base = document.getElementById('lta-input').value;
+                    const dt = base ? new Date(base) : new Date();
+                    const noZ = toLocalIsoNoZ(dt); // ← مهم
+                    renderPlanned(noZ);
+                };
+                document.getElementById('btn-apply-timeline').onclick = async () => {
+                    const base = document.getElementById('lta-input').value;
+                    const dt = base ? new Date(base) : new Date();
+                    const noZ = toLocalIsoNoZ(dt);
+                    try { await applyTimeline(id, noZ, true); toast('Timeline appliquée'); await renderPlanned(noZ); }
+                    catch (e) { toast(e.message || 'Erreur application', 'error'); }
+                };
+
+                await loadDocumentsUI(id);
+                document.getElementById('modal-details').classList.remove('hidden');
+            } catch (e) {
+                toast('Erreur chargement des détails', 'error');
+            } finally { hideLoading(); }
+        }
+
+        async function loadDocumentsUI(docketId) {
+            try {
+                const [ltaDocs, podDocs] = await Promise.all([listDocuments(docketId, 'LTA'), listDocuments(docketId, 'POD')]);
+                renderDocs('lta', docketId, ltaDocs);
+                renderDocs('pod', docketId, podDocs);
+                wireUpload(docketId);
+            } catch {
+                renderDocs('lta', docketId, []); renderDocs('pod', docketId, []); wireUpload(docketId);
+            }
+        }
+        function renderDocs(type, docketId, docs) {
+            const c = document.getElementById(`${type}-documents`); c.innerHTML = '';
+            if (!docs.length) {
+                c.innerHTML = `<div class="text-gray-500 text-center py-6"><i class="fas fa-file text-2xl mb-2 text-gray-300"></i>Aucun document ${type.toUpperCase()}</div>`;
+                return;
+            }
+            docs.forEach(doc => {
+                const name = doc.fileName || doc.filename || doc.name || 'document';
+                const url = buildDownloadUrl(docketId, type.toUpperCase(), name);
+                const row = document.createElement('div'); row.className = 'flex items-center justify-between p-3 border rounded-lg bg-white';
+                row.innerHTML = `
+          <div class="flex items-center gap-3">
+            <i class="fas fa-file-alt text-blue-500"></i>
+            <div class="min-w-0">
+              <div class="font-medium text-sm truncate">${name}</div>
+              <div class="text-xs text-gray-500">${formatDate(doc.uploadedAt || doc.createdAt)}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <a href="${url}" class="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200"><i class="fas fa-download"></i></a>
+            <button class="px-2 py-1 text-xs bg-red-100 text-red-700 rounded hover:bg-red-200"><i class="fas fa-trash"></i></button>
+          </div>`;
+                row.querySelector('button').onclick = async () => {
+                    if (!confirm('Supprimer ce document ?')) return;
+                    try { await deleteDocumentApi(docketId, type.toUpperCase(), name); toast('Document supprimé'); loadDocumentsUI(docketId); }
+                    catch (e) { toast(e.message || 'Erreur suppression', 'error'); }
+                };
+                c.appendChild(row);
+            });
+        }
+        function wireUpload(docketId) {
+            const ltaBtn = document.getElementById('btn-upload-lta'), podBtn = document.getElementById('btn-upload-pod');
+            const ltaFile = document.getElementById('lta-file'), podFile = document.getElementById('pod-file');
+            ltaBtn.onclick = () => ltaFile.click(); podBtn.onclick = () => podFile.click();
+            ltaFile.onchange = (e) => { const f = e.target.files[0]; if (f) doUpload(docketId, f, 'LTA'); e.target.value = ''; };
+            podFile.onchange = (e) => { const f = e.target.files[0]; if (f) doUpload(docketId, f, 'POD'); e.target.value = ''; };
+            ['lta-documents', 'pod-documents'].forEach(id => {
+                const c = document.getElementById(id);
+                c.addEventListener('dragover', e => { e.preventDefault(); c.classList.add('dragover'); });
+                c.addEventListener('dragleave', e => { e.preventDefault(); c.classList.remove('dragover'); });
+                c.addEventListener('drop', e => {
+                    e.preventDefault(); c.classList.remove('dragover');
+                    const files = [...e.dataTransfer.files]; if (files.length) { const t = id.includes('lta') ? 'LTA' : 'POD'; files.forEach(f => doUpload(docketId, f, t)); }
+                });
+            });
+        }
+        async function doUpload(docketId, file, type) {
+            try { showLoading(); await uploadDocument(docketId, file, type); toast(`Document ${type} uploadé`); await loadDocumentsUI(docketId); }
+            catch (e) { toast(e.message || `Erreur upload ${type}`, 'error'); }
+            finally { hideLoading(); }
+        }
+    </script>
+
+</body>
+
+</html>

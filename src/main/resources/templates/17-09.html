@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>MedAfrica Logistics - Système de Gestion</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #ff6b35 0%, #f59e0b 50%, #ea580c 100%)
+        }
+
+        .glass {
+            backdrop-filter: blur(16px);
+            background: rgba(255, 255, 255, .95)
+        }
+
+        .card-hover {
+            transition: .3s
+        }
+
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, .15)
+        }
+
+        .nav-item {
+            padding: .5rem 1rem;
+            border-radius: .5rem;
+            color: rgba(255, 255, 255, .85);
+            transition: .2s;
+            cursor: pointer
+        }
+
+        .nav-item:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, .1)
+        }
+
+        .nav-item.active {
+            background: rgba(255, 255, 255, .2);
+            color: #fff
+        }
+
+        .status-badge {
+            padding: .25rem .75rem;
+            border-radius: 9999px;
+            font-size: .75rem;
+            font-weight: 600;
+            display: inline-block
+        }
+
+        .status-shipped {
+            background: #dbeafe;
+            color: #1e40af
+        }
+
+        .status-delivered {
+            background: #dcfce7;
+            color: #166534
+        }
+
+        .status-pending {
+            background: #fef3c7;
+            color: #92400e
+        }
+
+        .status-cancelled {
+            background: #fee2e2;
+            color: #991b1b
+        }
+
+        .status-arrived {
+            background: #f3e8ff;
+            color: #7c3aed
+        }
+
+        .status-cleared {
+            background: #d1fae5;
+            color: #059669
+        }
+
+        .status-transfer {
+            background: #fef3c7;
+            color: #d97706
+        }
+
+        .timeline-dot {
+            width: 2.25rem;
+            height: 2.25rem;
+            border-radius: 9999px;
+            display: grid;
+            place-items: center;
+            font-weight: 700
+        }
+
+        .timeline-dot.completed {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .timeline-dot.current {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            animation: pulse 2s infinite;
+        }
+
+        .timeline-dot.pending {
+            background: #f3f4f6;
+            color: #6b7280;
+            border: 2px solid #d1d5db;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .doc-upload-zone {
+            border: 2px dashed #d1d5db;
+            transition: .3s
+        }
+
+        .doc-upload-zone:hover,
+        .doc-upload-zone.dragover {
+            border-color: #3b82f6;
+            background: #f8fafc
+        }
+
+        .status-lookup-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            color: white;
+        }
+
+        .lookup-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .lookup-input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .status-history-item {
+            transition: all 0.3s ease;
+        }
+
+        .status-history-item:hover {
+            transform: translateX(4px);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .status-source-badge {
+            font-size: 0.6rem;
+            padding: 0.125rem 0.375rem;
+            border-radius: 0.25rem;
+            font-weight: 600;
+        }
+
+        .source-manual {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .source-auto {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg shadow-xl relative overflow-hidden">
+        <div class="absolute inset-0 bg-black/10"></div>
+        <div class="max-w-7xl mx-auto px-6 py-4 relative z-10">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-14 h-14 bg-white rounded-xl grid place-items-center shadow-lg">
+                        <i class="fas fa-shipping-fast text-2xl text-orange-500"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold text-white">MedAfrica Logistics</h1>
+                        <p class="text-orange-100 text-sm">Système de Gestion des Dossiers</p>
+                    </div>
+                </div>
+
+                <nav class="hidden md:flex items-center gap-2">
+                    <div class="nav-item active" data-section="dashboard"><i
+                            class="fas fa-chart-line mr-2"></i>Dashboard</div>
+                    <div class="nav-item" data-section="dockets"><i class="fas fa-boxes mr-2"></i>Dossiers</div>
+                    <div class="nav-item" data-section="lookup"><i class="fas fa-search mr-2"></i>Lookup</div>
+                    <div class="nav-item" data-section="analytics"><i class="fas fa-chart-pie mr-2"></i>Analytics</div>
+                </nav>
+
+                <div class="flex items-center gap-3">
+                    <button id="btn-export"
+                        class="px-4 py-2 rounded-lg bg-white/20 border border-white/30 text-white hover:bg-white/30 shadow-sm flex items-center gap-2">
+                        <i class="fas fa-download"></i> Export
+                    </button>
+                    <button id="btn-add-docket"
+                        class="px-4 py-2 rounded-lg text-orange-600 bg-white hover:bg-gray-50 shadow-lg flex items-center gap-2 font-semibold">
+                        <i class="fas fa-plus"></i> Nouveau
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <!-- DASHBOARD -->
+        <section id="section-dashboard" class="section-content">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Tableau de Bord</h2>
+                <div class="flex items-center gap-3">
+                    <div id="last-update" class="text-sm text-gray-600"></div>
+                    <button id="manual-refresh"
+                        class="px-3 py-1 text-xs bg-orange-100 text-orange-700 rounded-lg hover:bg-orange-200 transition-colors">
+                        <i class="fas fa-sync-alt"></i> Actualiser
+                    </button>
+                </div>
+            </div>
+
+            <!-- Cards Statistiques -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6 mb-8">
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Total</p>
+                            <p id="stat-total" class="text-3xl font-bold text-gray-800 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-gray-500 to-gray-700 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-database text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Shipped</p>
+                            <p id="stat-shipped" class="text-3xl font-bold text-blue-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-indigo-500 to-indigo-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-shipping-fast text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Arrived</p>
+                            <p id="stat-arrived" class="text-3xl font-bold text-purple-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-purple-500 to-purple-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-plane-arrival text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Transfer</p>
+                            <p id="stat-transfer" class="text-3xl font-bold text-amber-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-amber-500 to-amber-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-people-carry-box text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Cleared</p>
+                            <p id="stat-cleared" class="text-3xl font-bold text-teal-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-teal-500 to-teal-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-check-double text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-6 card-hover">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-gray-600 text-sm font-medium">Delivered</p>
+                            <p id="stat-delivered" class="text-3xl font-bold text-green-600 mt-1 stat-number"><span
+                                    class="loading-dots">Chargement</span></p>
+                        </div>
+                        <div
+                            class="w-16 h-16 bg-gradient-to-br from-green-500 to-green-600 rounded-2xl grid place-items-center shadow-lg">
+                            <i class="fas fa-check-circle text-white text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- NOUVELLE SECTION LOOKUP -->
+        <section id="section-lookup" class="section-content hidden">
+            <div class="status-lookup-container mb-8">
+                <h2 class="text-2xl font-bold mb-4 flex items-center gap-3">
+                    <i class="fas fa-search"></i>
+                    Recherche de Statut par Numéro Dossier
+                </h2>
+                <div class="flex gap-4">
+                    <div class="flex-1">
+                        <input id="lookup-docket-input" type="text"
+                            placeholder="Entrez le numéro de dossier (ex: DCK000100)"
+                            class="lookup-input w-full px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-white/50">
+                    </div>
+                    <button id="btn-lookup-status"
+                        class="px-6 py-3 bg-white text-purple-600 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                        <i class="fas fa-search mr-2"></i>Rechercher
+                    </button>
+                </div>
+            </div>
+
+            <!-- Résultats de Lookup -->
+            <div id="lookup-results" class="hidden">
+                <div class="glass rounded-2xl p-6 mb-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-xl font-bold text-gray-900" id="lookup-docket-title">
+                            <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                            Informations du Dossier
+                        </h3>
+                        <button id="btn-close-lookup" class="text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times text-xl"></i>
+                        </button>
+                    </div>
+
+                    <div id="lookup-docket-info" class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <!-- Sera rempli dynamiquement -->
+                    </div>
+
+                    <div class="bg-gray-50 rounded-xl p-4">
+                        <h4 class="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <i class="fas fa-history text-orange-500"></i>
+                            Historique des Statuts
+                        </h4>
+                        <div id="lookup-status-history" class="space-y-2">
+                            <!-- Sera rempli dynamiquement -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- LISTE DES DOSSIERS -->
+        <section id="section-dockets" class="section-content hidden">
+            <!-- Filtres Avancés -->
+            <div class="glass rounded-2xl p-6 mb-6">
+                <div class="flex flex-col lg:flex-row gap-4 items-center">
+                    <div class="flex-1 relative">
+                        <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input id="search-input" type="text" placeholder="Rechercher..."
+                            class="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500">
+                    </div>
+                    <div class="flex flex-wrap gap-3">
+                        <select id="status-filter"
+                            class="px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-orange-500">
+                            <option value="">Tous les statuts</option>
+                        </select>
+                        <button id="btn-clear-filters"
+                            class="px-4 py-3 rounded-xl bg-gray-100 hover:bg-gray-200 border border-gray-200">
+                            <i class="fas fa-times"></i> Effacer
+                        </button>
+                        <button id="btn-refresh"
+                            class="px-4 py-3 rounded-xl bg-orange-100 hover:bg-orange-200 border border-orange-200 text-orange-700">
+                            <i class="fas fa-sync-alt"></i> Actualiser
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass rounded-2xl shadow-xl overflow-hidden">
+                <div class="p-6 border-b border-gray-100 bg-gradient-to-r from-gray-50 to-white">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
+                            <i class="fas fa-table text-orange-500"></i> Tableau des Dossiers
+                        </h2>
+                        <div class="flex items-center gap-3">
+                            <button id="btn-upload-csv"
+                                class="px-4 py-2 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200">
+                                <i class="fas fa-upload"></i> Import CSV
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b border-gray-200">
+                            <tr>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    ID</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    N° Dossier</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Date</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Expéditeur</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Destinataire</th>
+                                <th
+                                    class="px-6 py-4 text-left text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Statut</th>
+                                <th
+                                    class="px-6 py-4 text-center text-xs font-semibold text-gray-600 uppercase tracking-wider">
+                                    Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dockets-tbody" class="bg-white divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+
+                <div class="flex items-center justify-between px-6 py-4 bg-gray-50 border-t border-gray-200">
+                    <div class="flex items-center gap-4">
+                        <select id="page-size" class="px-3 py-2 border border-gray-200 rounded-lg text-sm">
+                            <option value="6">6 par page</option>
+                            <option value="20" selected>20 par page</option>
+                            <option value="50">50 par page</option>
+                        </select>
+                        <span id="pagination-info" class="text-sm text-gray-600">Chargement...</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-prev"
+                            class="px-3 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50" disabled>
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <button id="btn-next"
+                            class="px-3 py-2 rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-50">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ANALYTICS DUMMY -->
+        <section id="section-analytics" class="section-content hidden">
+            <div class="glass rounded-2xl p-6">
+                <h3 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-chart-bar text-orange-500"></i>
+                    Analytics</h3>
+                <div
+                    class="h-64 bg-gradient-to-br from-orange-50 to-red-50 rounded-xl grid place-items-center text-gray-500">
+                    À venir</div>
+            </div>
+        </section>
+    </div>
+
+    <!-- MODAL: ADD/EDIT -->
+    <div id="add-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div id="modal-add-docket"
+                class="relative flex flex-col bg-clip-border rounded-xl bg-white text-gray-700 shadow-xl w-full max-w-[60rem]">
+                <div class="flex justify-end pe-2 pt-2">
+                    <button id="btn-close-add" type="button"
+                        class="relative w-8 h-8 rounded-lg text-xs text-gray-900 hover:bg-gray-900/10 active:bg-gray-900/20">
+                        <span class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" stroke="currentColor"
+                                stroke-width="2" class="h-5 w-5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </span>
+                    </button>
+                </div>
+
+                <form id="add-docket-form" class="flex flex-col gap-y-2 overflow-y-auto max-h-[70vh] p-6">
+                    <h4 id="add-docket-title" class="text-2xl font-semibold text-center text-orange-600 mb-2">Ajouter un
+                        Docket</h4>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">N° Docket</p>
+                            <input name="docketNumber" required minlength="10" maxlength="12"
+                                class="w-full h-11 border rounded-md px-3" placeholder="235-123456 ou 157-86538793" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Sender</p>
+                            <input name="sender" required class="w-full h-11 border rounded-md px-3"
+                                placeholder="Expéditeur" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Receiver</p>
+                            <input name="receiver" required class="w-full h-11 border rounded-md px-3"
+                                placeholder="Destinataire" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">From</p>
+                            <input name="fromLocation" class="w-full h-11 border rounded-md px-3"
+                                placeholder="Casablanca" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">To</p>
+                            <input name="toLocation" class="w-full h-11 border rounded-md px-3" placeholder="Paris" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Flight</p>
+                            <input name="flight" class="w-full h-11 border rounded-md px-3" placeholder="AT123" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Carrier</p>
+                            <input name="carrier" class="w-full h-11 border rounded-md px-3"
+                                placeholder="Royal Air Maroc" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">N° of package</p>
+                            <input type="number" min="1" name="packageCount" class="w-full h-11 border rounded-md px-3"
+                                placeholder="1" />
+                        </div>
+                    </div>
+
+                    <div class="flex gap-x-4">
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Weight (kg)</p>
+                            <input type="number" step="0.01" min="0" name="weight"
+                                class="w-full h-11 border rounded-md px-3" placeholder="5.50" />
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium mb-1">Status</p>
+                            <select name="status" class="w-full h-11 border rounded-md px-3">
+                                <option value="Shipped" selected>Shipped</option>
+                                <option value="Arrived">Arrived</option>
+                                <option value="Transfer">Transfer</option>
+                                <option value="Cleared">Cleared</option>
+                                <option value="Delivered">Delivered</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 flex justify-between gap-4">
+                        <button id="btn-cancel-add" type="button"
+                            class="py-3 px-6 rounded-lg bg-gray-500 text-white w-full">Annuler</button>
+                        <button id="btn-save-add" type="submit"
+                            class="py-3 px-6 rounded-lg bg-orange-600 hover:bg-orange-700 text-white w-full">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: DETAILS avec Status Timeline Amélioré -->
+    <div id="modal-details" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-40 hidden">
+        <div class="flex items-center justify-center min-h-screen p-4">
+            <div class="glass rounded-2xl w-full max-w-6xl max-h-[90vh] overflow-y-auto">
+                <div class="p-6 border-b border-gray-200 flex items-center justify-between">
+                    <h3 id="details-title" class="text-2xl font-bold text-gray-900">Détails du Dossier</h3>
+                    <div class="flex items-center gap-3">
+                        <button id="btn-refresh-status" class="px-3 py-2 bg-purple-100 text-purple-700 rounded-lg">
+                            <i class="fas fa-sync-alt"></i> Actualiser Statuts
+                        </button>
+                        <button id="btn-timeline-plan" class="px-3 py-2 bg-blue-100 text-blue-700 rounded-lg">
+                            <i class="fas fa-route"></i> Plan Timeline
+                        </button>
+                        <button id="btn-close-details" class="text-gray-400 hover:text-gray-600 text-2xl">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6">
+                    <div id="details-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"></div>
+
+                    <div class="glass rounded-xl p-6 mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h4 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                                <i class="fas fa-route text-orange-500"></i> Statut du dossier
+                            </h4>
+                            <div class="flex items-center gap-2">
+                                <input id="lta-input" type="datetime-local" class="px-3 py-2 border rounded-lg">
+                                <button id="btn-preview-timeline"
+                                    class="px-3 py-2 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200"><i
+                                        class="fas fa-eye"></i> Prévisualiser</button>
+                                <button id="btn-apply-timeline"
+                                    class="px-3 py-2 rounded-lg bg-green-100 text-green-700 hover:bg-green-200"><i
+                                        class="fas fa-check"></i> Appliquer</button>
+                            </div>
+                        </div>
+                        <div id="timeline-container" class="space-y-3">
+                            <!-- Sera rempli dynamiquement avec la timeline améliorée -->
+                        </div>
+                    </div>
+
+                    <div class="glass rounded-xl p-6">
+                        <h4 class="text-lg font-bold text-gray-900 mb-6"><i
+                                class="fas fa-paperclip text-orange-500"></i> Documents attachés</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="doc-upload-zone rounded-xl p-6">
+                                <h5 class="font-semibold text-gray-900 mb-4"><i
+                                        class="fas fa-file-alt text-blue-500"></i> LTA</h5>
+                                <input type="file" id="lta-file" accept=".pdf,.doc,.docx,.xlsx,.jpg,.png" class="hidden"
+                                    multiple>
+                                <button id="btn-upload-lta"
+                                    class="w-full px-4 py-3 rounded-lg bg-blue-50 border-2 border-blue-200 text-blue-700 hover:bg-blue-100">
+                                    <i class="fas fa-upload"></i> Téléverser LTA
+                                </button>
+                                <div id="lta-documents" class="space-y-2 min-h-[96px] mt-3"></div>
+                            </div>
+                            <div class="doc-upload-zone rounded-xl p-6">
+                                <h5 class="font-semibold text-gray-900 mb-4"><i
+                                        class="fas fa-file-check text-green-500"></i> POD</h5>
+                                <input type="file" id="pod-file" accept=".pdf,.doc,.docx,.xlsx,.jpg,.png" class="hidden"
+                                    multiple>
+                                <button id="btn-upload-pod"
+                                    class="w-full px-4 py-3 rounded-lg bg-green-50 border-2 border-green-200 text-green-700 hover:bg-green-100">
+                                    <i class="fas fa-upload"></i> Téléverser POD
+                                </button>
+                                <div id="pod-documents" class="space-y-2 min-h-[96px] mt-3"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden inputs + Toast + Loading -->
+    <input type="file" id="csv-file-input" accept=".csv" class="hidden">
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-2"></div>
+    <div id="loading-overlay" class="fixed inset-0 bg-black/30 backdrop-blur-sm z-30 hidden grid place-items-center">
+        <div class="glass rounded-2xl p-6 flex items-center gap-3">
+            <div class="animate-spin w-7 h-7 border-4 border-orange-500 border-t-transparent rounded-full"></div>
+            <span class="text-gray-700 font-medium">Chargement...</span>
+        </div>
+    </div>
+
+    <script>
+        /* ===== CONFIG ===== */
+        const API_BASE = 'http://localhost:8082/docket/api/dockets';
+        const LOOKUP_API = 'http://localhost:8082/docket/api/lookup';
+
+        /* ===== STATE ===== */
+        const appState = {
+            currentPage: 0, pageSize: 20, totalElements: 0, totalPages: 0,
+            dockets: [], searchQuery: '', statusFilter: '', sortField: 'createdAt', sortDirection: 'desc',
+            editingId: null, currentDocketId: null, availableStatuses: new Set()
+        };
+
+        /* ===== HELPERS ===== */
+        const showLoading = () => document.getElementById('loading-overlay').classList.remove('hidden');
+        const hideLoading = () => document.getElementById('loading-overlay').classList.add('hidden');
+
+        function toast(message, type = 'success') {
+            const c = document.getElementById('toast-container');
+            const div = document.createElement('div');
+            const bg = type === 'success' ? 'bg-green-600' : type === 'error' ? 'bg-red-600' : 'bg-blue-600';
+            div.className = `glass rounded-lg px-4 py-3 text-white shadow-xl ${bg}`;
+            div.textContent = message;
+            c.appendChild(div);
+            setTimeout(() => { div.style.opacity = '0'; setTimeout(() => c.removeChild(div), 300); }, 2500);
+        }
+
+        const formatDate = (s) => {
+            if (!s) return '-';
+            const d = new Date(s);
+            return d.toLocaleString('fr-FR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        };
+
+        const statusClass = (st) => {
+            const s = (st || '').toLowerCase();
+            if (s.includes('ship')) return 'status-shipped';
+            if (s.includes('livr') || s.includes('deliver')) return 'status-delivered';
+            if (s.includes('cancel')) return 'status-cancelled';
+            if (s.includes('arrived')) return 'status-arrived';
+            if (s.includes('cleared')) return 'status-cleared';
+            if (s.includes('transfer')) return 'status-transfer';
+            return 'status-pending';
+        };
+
+        function toLocalIsoNoZ(dt) {
+            const pad = (n) => String(n).padStart(2, '0');
+            const y = dt.getFullYear();
+            const m = pad(dt.getMonth() + 1);
+            const d = pad(dt.getDate());
+            const hh = pad(dt.getHours());
+            const mm = pad(dt.getMinutes());
+            const ss = pad(dt.getSeconds());
+            return `${y}-${m}-${d}T${hh}:${mm}:${ss}`;
+        }
+
+        async function getJson(url, options) {
+            const r = await fetch(url, options);
+            const t = await r.text().catch(() => '');
+            if (!r.ok) throw new Error(`HTTP ${r.status} @ ${url}${t ? ' — ' + t : ''}`);
+            try { return t ? JSON.parse(t) : {}; } catch { return {}; }
+        }
+        const unwrap = (x) => (x && (x.ok === true || x.success === true)) ? (x.data ?? null) : x;
+
+        /* ===== NOUVELLES FONCTIONS LOOKUP ===== */
+        async function lookupDocketStatus(docketNumber) {
+            try {
+                showLoading();
+                const response = await getJson(`${LOOKUP_API}/${docketNumber}/status`);
+                const data = unwrap(response);
+
+                if (!data) {
+                    throw new Error('Dossier introuvable');
+                }
+
+                displayLookupResults(data);
+                toast(`Statuts trouvés pour ${docketNumber}`, 'success');
+            } catch (e) {
+                console.error('Erreur lookup:', e);
+                toast(e.message || 'Erreur lors de la recherche', 'error');
+                hideLookupResults();
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function displayLookupResults(data) {
+            const container = document.getElementById('lookup-results');
+            const titleElement = document.getElementById('lookup-docket-title');
+            const infoElement = document.getElementById('lookup-docket-info');
+            const historyElement = document.getElementById('lookup-status-history');
+
+            // Titre
+            titleElement.innerHTML = `
+                <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                Dossier ${data.docketNumber}
+            `;
+
+            // Informations générales
+            infoElement.innerHTML = `
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <div class="text-xs text-gray-500">Numéro Dossier</div>
+                    <div class="font-bold text-xl text-blue-900">${data.docketNumber}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <div class="text-xs text-gray-500">ID Dossier</div>
+                    <div class="font-semibold text-gray-900">#${data.docketId}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <div class="text-xs text-gray-500">Statut Actuel</div>
+                    <span class="status-badge ${statusClass(data.currentStatus)}">${data.currentStatus}</span>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <div class="text-xs text-gray-500">Total Statuts</div>
+                    <div class="font-semibold text-purple-900">${data.totalStatuses}</div>
+                </div>
+            `;
+
+            // Historique des statuts
+            historyElement.innerHTML = '';
+            if (data.statuses && data.statuses.length > 0) {
+                data.statuses.forEach((status, index) => {
+                    const statusItem = document.createElement('div');
+                    statusItem.className = 'status-history-item flex items-center justify-between p-3 bg-white rounded-lg border border-gray-200';
+
+                    statusItem.innerHTML = `
+                        <div class="flex items-center gap-3">
+                            <div class="timeline-dot ${index === data.statuses.length - 1 ? 'current' : 'completed'}">
+                                ${index + 1}
+                            </div>
+                            <div>
+                                <div class="font-semibold text-gray-900">${status.statusName}</div>
+                                <div class="text-sm text-gray-600">${formatDate(status.date)}</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="status-source-badge ${status.source === 'MANUAL' ? 'source-manual' : 'source-auto'}">
+                                ${status.source}
+                            </span>
+                            ${status.validatedBy ? `<span class="text-xs text-gray-500">par ${status.validatedBy}</span>` : ''}
+                        </div>
+                    `;
+
+                    historyElement.appendChild(statusItem);
+                });
+            } else {
+                historyElement.innerHTML = `
+                    <div class="text-center text-gray-500 py-8">
+                        <i class="fas fa-history text-4xl mb-3 text-gray-300"></i>
+                        <div>Aucun historique de statut disponible</div>
+                    </div>
+                `;
+            }
+
+            container.classList.remove('hidden');
+        }
+
+        function hideLookupResults() {
+            document.getElementById('lookup-results').classList.add('hidden');
+        }
+
+        function animateStatChange(elementId, newValue, oldValue) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+
+            // Si c'est un changement, on anime
+            if (oldValue && oldValue !== newValue) {
+                element.style.transform = 'scale(1.1)';
+                element.style.color = '#10b981'; // Vert pour indiquer le changement
+                setTimeout(() => {
+                    element.style.transform = 'scale(1)';
+                    element.style.color = '';
+                }, 300);
+            }
+
+            element.textContent = newValue;
+        }
+
+        function updateLastRefreshTime() {
+            const now = new Date();
+            document.getElementById('last-update').textContent =
+                `Dernière mise à jour: ${now.toLocaleString('fr-FR', {
+                    year: 'numeric', month: '2-digit', day: '2-digit',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                })}`;
+        }
+
+        /* ===== API FUNCTIONS (avec fallback pour démo) ===== */
+        async function fetchDockets() {
+            showLoading();
+            try {
+                const p = new URLSearchParams({
+                    page: appState.currentPage,
+                    size: appState.pageSize,
+                    sort: `${appState.sortField},${appState.sortDirection}`,
+                    q: appState.searchQuery
+                });
+                if (appState.statusFilter) p.set('status', appState.statusFilter);
+
+                const page = unwrap(await getJson(`${API_BASE}?${p}`));
+                const content = page?.content ?? page?.items ?? [];
+                const totalElements = page?.totalElements ?? content.length;
+                const totalPages = page?.totalPages ?? Math.max(1, Math.ceil(totalElements / (page?.size || appState.pageSize)));
+
+                appState.dockets = content;
+                appState.totalElements = totalElements;
+                appState.totalPages = totalPages;
+
+                // Collecter les statuts disponibles pour le filtre
+                content.forEach(d => {
+                    if (d.status) appState.availableStatuses.add(d.status);
+                });
+                updateStatusFilter();
+
+                renderDocketsTable();
+                renderPagination();
+            } catch (e) {
+                console.error(e);
+                toast('Erreur chargement des dossiers', 'error');
+                // Fallback avec données de démonstration
+                renderDemoData();
+            } finally { hideLoading(); }
+        }
+
+        function updateStatusFilter() {
+            const select = document.getElementById('status-filter');
+            const currentValue = select.value;
+
+            // Garder l'option "Tous les statuts"
+            select.innerHTML = '<option value="">Tous les statuts</option>';
+
+            // Ajouter les statuts trouvés dynamiquement ou statuts par défaut
+            const defaultStatuses = ['Shipped', 'Arrived', 'Transfer', 'Cleared', 'Delivered', 'Pending', 'Cancelled'];
+            const statusesToShow = appState.availableStatuses.size > 0 ? [...appState.availableStatuses] : defaultStatuses;
+
+            statusesToShow.sort().forEach(status => {
+                const option = document.createElement('option');
+                option.value = status;
+                option.textContent = status;
+                select.appendChild(option);
+            });
+
+            // Restaurer la valeur sélectionnée
+            select.value = currentValue;
+        }
+
+        async function fetchStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const result = await response.json();
+                const stats = unwrap(result);
+
+                const getNum = (id) => parseInt(document.getElementById(id)?.textContent) || 0;
+                const old = {
+                    total: getNum('stat-total'), shipped: getNum('stat-shipped'), transfer: getNum('stat-transfer'),
+                    arrived: getNum('stat-arrived'), cleared: getNum('stat-cleared'), delivered: getNum('stat-delivered')
+                };
+
+                animateStatChange('stat-total', stats.totalDockets ?? '0', old.total);
+                animateStatChange('stat-shipped', stats.shippedDockets ?? '0', old.shipped);
+                animateStatChange('stat-transfer', stats.transferDockets ?? '0', old.transfer);
+                animateStatChange('stat-arrived', stats.arrivedDockets ?? '0', old.arrived);
+                animateStatChange('stat-cleared', stats.clearedDockets ?? '0', old.cleared);
+                animateStatChange('stat-delivered', stats.deliveredDockets ?? '0', old.delivered);
+
+                const serverUpdate = stats.lastUpdate || stats.timestamp;
+                if (serverUpdate) {
+                    const dt = typeof serverUpdate === 'number' ? new Date(serverUpdate) : new Date(serverUpdate);
+                    document.getElementById('last-update').textContent = `Dernière mise à jour: ${dt.toLocaleString('fr-FR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+                } else updateLastRefreshTime();
+
+                const newTotal = parseInt(stats.totalDockets) || 0;
+                if (old.total > 0 && newTotal > old.total) toast(`${newTotal - old.total} nouveau(x) dossier(s) ajouté(s)`, 'info');
+
+            } catch (e) {
+                console.error('Erreur stats API:', e);
+
+                // Fallback avec données de démonstration
+                showDemoStats();
+                toast('Mode démonstration - API non disponible', 'info');
+            }
+        }
+
+        function showDemoStats() {
+            // Données de démonstration réalistes
+            const demoStats = {
+                totalDockets: Math.floor(Math.random() * 500) + 100,
+                shippedDockets: Math.floor(Math.random() * 150) + 20,
+                arrivedDockets: Math.floor(Math.random() * 80) + 15,
+                transferDockets: Math.floor(Math.random() * 60) + 10,
+                clearedDockets: Math.floor(Math.random() * 40) + 8,
+                deliveredDockets: Math.floor(Math.random() * 200) + 50
+            };
+
+            const getNum = (id) => parseInt(document.getElementById(id)?.textContent) || 0;
+            const old = {
+                total: getNum('stat-total'), shipped: getNum('stat-shipped'), transfer: getNum('stat-transfer'),
+                arrived: getNum('stat-arrived'), cleared: getNum('stat-cleared'), delivered: getNum('stat-delivered')
+            };
+
+            animateStatChange('stat-total', demoStats.totalDockets, old.total);
+            animateStatChange('stat-shipped', demoStats.shippedDockets, old.shipped);
+            animateStatChange('stat-transfer', demoStats.transferDockets, old.transfer);
+            animateStatChange('stat-arrived', demoStats.arrivedDockets, old.arrived);
+            animateStatChange('stat-cleared', demoStats.clearedDockets, old.cleared);
+            animateStatChange('stat-delivered', demoStats.deliveredDockets, old.delivered);
+
+            updateLastRefreshTime();
+        }
+
+        function renderDemoData() {
+            // Données de démonstration pour le tableau
+            const demoData = [
+                { id: 1, docketNumber: 'DCK000100', sender: 'MedAfrica Pharma', receiver: 'Clinique Hassan II', status: 'Shipped', createdAt: new Date().toISOString() },
+                { id: 2, docketNumber: 'DCK000101', sender: 'Global Medical', receiver: 'Hopital Ibn Sina', status: 'Arrived', createdAt: new Date(Date.now() - 86400000).toISOString() },
+                { id: 3, docketNumber: 'DCK000102', sender: 'Pharma Express', receiver: 'Centre Hospitalier', status: 'Transfer', createdAt: new Date(Date.now() - 172800000).toISOString() },
+                { id: 4, docketNumber: 'DCK000103', sender: 'MediSupply', receiver: 'Clinique Privée', status: 'Cleared', createdAt: new Date(Date.now() - 259200000).toISOString() },
+                { id: 5, docketNumber: 'DCK000104', sender: 'Health Logistics', receiver: 'Pharmacie Centrale', status: 'Delivered', createdAt: new Date(Date.now() - 345600000).toISOString() }
+            ];
+
+            appState.dockets = demoData;
+            appState.totalElements = demoData.length;
+            appState.totalPages = 1;
+
+            // Collecter les statuts
+            demoData.forEach(d => {
+                if (d.status) appState.availableStatuses.add(d.status);
+            });
+            updateStatusFilter();
+
+            renderDocketsTable();
+            renderPagination();
+        }
+
+        async function fetchDocketById(id) {
+            const dto = unwrap(await getJson(`/dockets/api/${id}`));
+            if (!dto || !dto.id) throw new Error('Dossier introuvable');
+            return dto;
+        }
+
+        /* ===== RENDER FUNCTIONS ===== */
+        function renderDocketsTable() {
+            const tb = document.getElementById('dockets-tbody');
+            tb.innerHTML = '';
+            if (!appState.dockets.length) {
+                tb.innerHTML = '<tr><td colspan="7" class="px-6 py-12 text-center text-gray-500"><i class="fas fa-inbox text-3xl mb-3 text-gray-300"></i><div>Aucun dossier</div></td></tr>';
+                return;
+            }
+            appState.dockets.forEach(d => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-gray-50';
+                tr.innerHTML = `
+                    <td class="px-6 py-4 text-gray-600">${d.id}</td>
+                    <td class="px-6 py-4 font-medium text-gray-900">
+                        <button class="text-blue-600 hover:text-blue-800 hover:underline btn-lookup-inline" data-docket="${d.docketNumber}">
+                            ${d.docketNumber || '-'}
+                        </button>
+                    </td>
+                    <td class="px-6 py-4 text-gray-600">${formatDate(d.createdAt)}</td>
+                    <td class="px-6 py-4 text-gray-800">${d.sender || '-'}</td>
+                    <td class="px-6 py-4 text-gray-800">${d.receiver || '-'}</td>
+                    <td class="px-6 py-4"><span class="status-badge ${statusClass(d.status)}">${d.status || 'Pending'}</span></td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center justify-center gap-2">
+                            <button class="btn-show px-2 py-1 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 text-xs font-medium" data-id="${d.id}"><i class="fas fa-eye"></i> SHOW</button>
+                            <button class="btn-edit px-2 py-1 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 text-xs font-medium" data-id="${d.id}"><i class="fas fa-edit"></i> UPDATE</button>
+                            <button class="btn-delete px-2 py-1 rounded-lg bg-red-100 text-red-700 hover:bg-red-200 text-xs font-medium" data-id="${d.id}"><i class="fas fa-trash"></i> DELETE</button>
+                        </div>
+                    </td>`;
+                tb.appendChild(tr);
+            });
+
+            // Event listeners
+            document.querySelectorAll('.btn-show').forEach(b => b.onclick = (e) => showDocketDetails(e.currentTarget.dataset.id));
+            document.querySelectorAll('.btn-edit').forEach(b => b.onclick = (e) => openDocketModal('edit', e.currentTarget.dataset.id));
+            document.querySelectorAll('.btn-delete').forEach(b => b.onclick = (e) => deleteDocket(e.currentTarget.dataset.id));
+            document.querySelectorAll('.btn-lookup-inline').forEach(b => b.onclick = (e) => {
+                e.preventDefault();
+                const docketNumber = e.currentTarget.dataset.docket;
+                if (docketNumber) {
+                    switchSection('lookup');
+                    setTimeout(() => {
+                        document.getElementById('lookup-docket-input').value = docketNumber;
+                        lookupDocketStatus(docketNumber);
+                    }, 100);
+                }
+            });
+        }
+
+        function renderPagination() {
+            document.getElementById('pagination-info').textContent =
+                appState.totalElements ? `${appState.currentPage * appState.pageSize + 1}-${Math.min((appState.currentPage + 1) * appState.pageSize, appState.totalElements)} sur ${appState.totalElements}` : '0-0 sur 0';
+            document.getElementById('btn-prev').disabled = appState.currentPage === 0;
+            document.getElementById('btn-next').disabled = appState.currentPage >= appState.totalPages - 1;
+        }
+
+        /* ===== MODAL & TIMELINE FUNCTIONS (conservées avec améliorations) ===== */
+        function openDocketModal(mode = 'add', id = null) {
+            const overlay = document.getElementById('add-overlay');
+            const f = document.getElementById('add-docket-form');
+            const title = document.getElementById('add-docket-title');
+            if (!overlay || !f) { console.error('Add modal elements not found'); return; }
+
+            appState.editingId = (mode === 'edit') ? id : null;
+            title.textContent = (mode === 'edit') ? 'Modifier un Docket' : 'Ajouter un Docket';
+            f.reset();
+
+            if (mode === 'edit' && id) {
+                fetchDocketById(id).then(d => {
+                    f.elements['docketNumber'].value = d.docketNumber || '';
+                    f.elements['sender'].value = d.sender || '';
+                    f.elements['receiver'].value = d.receiver || '';
+                    f.elements['fromLocation'].value = d.fromLocation || '';
+                    f.elements['toLocation'].value = d.toLocation || '';
+                    f.elements['flight'].value = d.flight || '';
+                    f.elements['carrier'].value = d.carrier || '';
+                    f.elements['packageCount'].value = (d.packageCount ?? '') === 0 ? '' : d.packageCount;
+                    f.elements['weight'].value = (d.weight ?? '') === 0 ? '' : d.weight;
+                    f.elements['status'].value = d.status || 'Shipped';
+                }).catch(() => toast('Erreur chargement', 'error'));
+            }
+
+            overlay.classList.remove('hidden');
+        }
+
+        function closeAddModal() {
+            document.getElementById('add-overlay').classList.add('hidden');
+            appState.editingId = null;
+        }
+
+        async function showDocketDetails(id) {
+            try {
+                showLoading();
+                const d = await fetchDocketById(id);
+                appState.currentDocketId = id;
+
+                document.getElementById('details-title').textContent = `Dossier ${d.docketNumber || id}`;
+                document.getElementById('details-grid').innerHTML = `
+                    <div class="bg-white border border-gray-200 rounded-xl p-4"><div class="text-xs text-gray-500">N° Dossier</div><div class="font-bold text-xl text-blue-900">${d.docketNumber || '-'}</div></div>
+                    <div class="bg-white border border-gray-200 rounded-xl p-4"><div class="text-xs text-gray-500">Expéditeur</div><div class="font-semibold text-green-900">${d.sender || '-'}</div></div>
+                    <div class="bg-white border border-gray-200 rounded-xl p-4"><div class="text-xs text-gray-500">Destinataire</div><div class="font-semibold text-purple-900">${d.receiver || '-'}</div></div>
+                `;
+
+                await loadDocumentsUI(id);
+                document.getElementById('modal-details').classList.remove('hidden');
+            } catch (e) {
+                toast('Erreur chargement des détails', 'error');
+            } finally { hideLoading(); }
+        }
+
+        /* ===== CRUD FUNCTIONS (conservées) ===== */
+        async function createDocket(data) {
+            showLoading();
+            try {
+                const r = unwrap(await getJson(API_BASE, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                }));
+                if (!r || !(r.id || r.ok || r.success)) throw new Error('Création échouée');
+                toast('Dossier créé'); closeAddModal(); fetchDockets(); fetchStats();
+            } catch (e) { toast(e.message || 'Erreur création', 'error'); }
+            finally { hideLoading(); }
+        }
+
+        async function updateDocket(id, data) {
+            showLoading();
+            try {
+                const r = unwrap(await getJson(`${API_BASE}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                }));
+                if (!r || !(r.id || r.ok || r.success)) throw new Error('Modification échouée');
+                toast('Dossier modifié'); closeAddModal(); fetchDockets();
+            } catch (e) { toast(e.message || 'Erreur modification', 'error'); }
+            finally { hideLoading(); }
+        }
+
+        async function deleteDocket(id) {
+            if (!confirm('Supprimer ce dossier ?')) return;
+            showLoading();
+            try {
+                const r = await fetch(`${API_BASE}/${id}`, { method: 'DELETE' });
+                if (!r.ok) { const t = await r.text().catch(() => ''); throw new Error(t || 'Erreur suppression'); }
+                toast('Dossier supprimé'); fetchDockets(); fetchStats();
+            } catch (e) { toast(e.message || 'Erreur suppression', 'error'); }
+            finally { hideLoading(); }
+        }
+
+        /* ===== Documents functions (simplifiées pour l'exemple) ===== */
+        async function loadDocumentsUI(docketId) {
+            // Implémentation simplifiée
+            try {
+                document.getElementById('lta-documents').innerHTML = '<div class="text-gray-500 text-center py-6">Documents LTA non implémentés dans cette démo</div>';
+                document.getElementById('pod-documents').innerHTML = '<div class="text-gray-500 text-center py-6">Documents POD non implémentés dans cette démo</div>';
+            } catch (e) {
+                console.error('Erreur chargement documents:', e);
+            }
+        }
+
+        /* ===== NAVIGATION ===== */
+        function switchSection(name) {
+            document.querySelectorAll('.section-content').forEach(s => s.classList.add('hidden'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById(`section-${name}`).classList.remove('hidden');
+            document.querySelector(`[data-section="${name}"]`).classList.add('active');
+
+            if (name === 'dockets') fetchDockets();
+            else if (name === 'dashboard') fetchStats();
+            else if (name === 'lookup') {
+                hideLookupResults();
+                document.getElementById('lookup-docket-input').focus();
+            }
+        }
+
+        /* ===== INITIALIZATION ===== */
+        document.addEventListener('DOMContentLoaded', () => {
+            // Navigation
+            document.querySelectorAll('.nav-item').forEach(n => n.onclick = () => switchSection(n.dataset.section));
+
+            // Modal buttons
+            document.getElementById('btn-add-docket').onclick = () => { switchSection('dockets'); setTimeout(() => openDocketModal('add'), 50); };
+            document.getElementById('btn-close-add').onclick = closeAddModal;
+            document.getElementById('btn-cancel-add').onclick = closeAddModal;
+            document.getElementById('btn-close-details').onclick = () => document.getElementById('modal-details').classList.add('hidden');
+
+            // Lookup functionality
+            document.getElementById('btn-lookup-status').onclick = () => {
+                const docketNumber = document.getElementById('lookup-docket-input').value.trim();
+                if (docketNumber) {
+                    lookupDocketStatus(docketNumber);
+                } else {
+                    toast('Veuillez entrer un numéro de dossier', 'error');
+                }
+            };
+
+            document.getElementById('lookup-docket-input').addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    document.getElementById('btn-lookup-status').click();
+                }
+            });
+
+            document.getElementById('btn-close-lookup').onclick = hideLookupResults;
+
+            // Form submit
+            document.getElementById('add-docket-form').onsubmit = (e) => {
+                e.preventDefault();
+                const fd = new FormData(e.target);
+                const data = {
+                    docketNumber: fd.get('docketNumber')?.trim(),
+                    sender: fd.get('sender')?.trim(),
+                    receiver: fd.get('receiver')?.trim(),
+                    fromLocation: fd.get('fromLocation')?.trim(),
+                    toLocation: fd.get('toLocation')?.trim(),
+                    flight: fd.get('flight')?.trim(),
+                    carrier: fd.get('carrier')?.trim(),
+                    packageCount: fd.get('packageCount') ? parseInt(fd.get('packageCount')) : null,
+                    weight: fd.get('weight') ? parseFloat(fd.get('weight')) : null,
+                    status: fd.get('status')
+                };
+                if (appState.editingId) updateDocket(appState.editingId, data);
+                else createDocket(data);
+            };
+
+            // Filters
+            let searchTimeout;
+            document.getElementById('search-input').oninput = (e) => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    appState.searchQuery = e.target.value.trim();
+                    appState.currentPage = 0;
+                    fetchDockets();
+                }, 300);
+            };
+
+            document.getElementById('status-filter').onchange = (e) => {
+                appState.statusFilter = e.target.value;
+                appState.currentPage = 0;
+                fetchDockets();
+            };
+
+            document.getElementById('btn-clear-filters').onclick = () => {
+                document.getElementById('search-input').value = '';
+                document.getElementById('status-filter').value = '';
+                appState.searchQuery = '';
+                appState.statusFilter = '';
+                appState.currentPage = 0;
+                fetchDockets();
+            };
+
+            document.getElementById('btn-refresh').onclick = fetchDockets;
+            document.getElementById('manual-refresh').onclick = fetchStats;
+
+            // Pagination
+            document.getElementById('btn-prev').onclick = () => {
+                if (appState.currentPage > 0) {
+                    appState.currentPage--;
+                    fetchDockets();
+                }
+            };
+
+            document.getElementById('btn-next').onclick = () => {
+                if (appState.currentPage < appState.totalPages - 1) {
+                    appState.currentPage++;
+                    fetchDockets();
+                }
+            };
+
+            document.getElementById('page-size').onchange = (e) => {
+                appState.pageSize = parseInt(e.target.value);
+                appState.currentPage = 0;
+                fetchDockets();
+            };
+
+            // Export
+            document.getElementById('btn-export').onclick = () => window.open(`${API_BASE}/export?q=${encodeURIComponent(appState.searchQuery)}`, '_blank');
+
+            // CSV Upload
+            document.getElementById('btn-upload-csv').onclick = () => document.getElementById('csv-file-input').click();
+            document.getElementById('csv-file-input').onchange = (e) => {
+                const f = e.target.files[0];
+                if (!f) return;
+
+                const fd = new FormData();
+                fd.append('file', f);
+
+                fetch(`${API_BASE}/upload-csv`, { method: 'POST', body: fd })
+                    .then(r => r.json())
+                    .then(d => {
+                        if (d.success) {
+                            toast('CSV importé');
+                            fetchDockets();
+                            fetchStats();
+                        } else {
+                            toast(d.message || 'Erreur CSV', 'error');
+                        }
+                    })
+                    .catch(() => toast('Erreur CSV', 'error'));
+
+                e.target.value = '';
+            };
+
+            // Auto-refresh stats
+            setInterval(() => {
+                const dashboardActive = document.querySelector('.nav-item[data-section="dashboard"]')?.classList.contains('active');
+                if (dashboardActive && !document.hidden) {
+                    fetchStats();
+                }
+            }, 30000); // Refresh stats every 30 seconds
+
+            // Start application
+            fetchStats();
+            switchSection('dashboard');
+        });
+
+        /* ===== Enhanced Status Timeline Functions ===== */
+        async function loadPlannedTimeline(id, ltaNoZ) {
+            const u = new URL(`${API_BASE}/${id}/planned-timeline`, location.origin);
+            u.searchParams.set('ltaDate', ltaNoZ);
+            return unwrap(await getJson(u.toString()));
+        }
+
+        async function applyTimeline(id, ltaNoZ, overwrite = false) {
+            const u = new URL(`${API_BASE}/${id}/apply-timeline`, location.origin);
+            u.searchParams.set('overwrite', overwrite ? 'true' : 'false');
+            return unwrap(await getJson(u.toString(), {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ltaDate: ltaNoZ })
+            }));
+        }
+
+        async function validateStatusApi(id, statusName, validatedNoZ) {
+            return unwrap(await getJson(`${API_BASE}/${id}/validate-status`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ statusName, validatedAt: validatedNoZ })
+            }));
+        }
+
+        /* ===== Enhanced Timeline Rendering ===== */
+        async function renderEnhancedTimeline(docketId, docketNumber) {
+            const container = document.getElementById('timeline-container');
+
+            try {
+                // Si on a un numéro de dossier, on peut utiliser l'API lookup pour avoir l'historique réel
+                if (docketNumber) {
+                    const statusData = unwrap(await getJson(`${LOOKUP_API}/${docketNumber}/status`));
+
+                    container.innerHTML = `
+                        <div class="text-center text-sm text-gray-600 mb-4">
+                            <div class="flex items-center justify-center gap-2">
+                                <span class="font-semibold">Statut actuel:</span>
+                                <span class="status-badge ${statusClass(statusData.currentStatus)}">${statusData.currentStatus}</span>
+                                <button id="btn-refresh-timeline" class="ml-2 px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded hover:bg-blue-200">
+                                    <i class="fas fa-sync-alt"></i> Actualiser
+                                </button>
+                            </div>
+                            <div class="text-xs text-gray-500 mt-1">Total: ${statusData.totalStatuses} statuts enregistrés</div>
+                        </div>
+                    `;
+
+                    if (statusData.statuses && statusData.statuses.length > 0) {
+                        const timelineSteps = ['Shipped', 'Arrived', 'Transfer', 'Cleared', 'Delivered'];
+
+                        timelineSteps.forEach((stepName, index) => {
+                            const existingStatus = statusData.statuses.find(s => s.statusName === stepName);
+                            const isCompleted = !!existingStatus;
+                            const isCurrent = statusData.currentStatus === stepName;
+
+                            const stepDiv = document.createElement('div');
+                            stepDiv.className = 'bg-white border border-gray-200 rounded-xl p-4 shadow-sm';
+
+                            stepDiv.innerHTML = `
+                                <div class="flex items-start gap-4">
+                                    <div class="timeline-dot ${isCompleted ? 'completed' : isCurrent ? 'current' : 'pending'}">
+                                        ${isCompleted ? '<i class="fas fa-check text-sm"></i>' : index + 1}
+                                    </div>
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <div class="font-semibold text-gray-900">${stepName}</div>
+                                            <div class="flex items-center gap-2">
+                                                ${isCompleted ? `<span class="status-source-badge ${existingStatus.source === 'MANUAL' ? 'source-manual' : 'source-auto'}">${existingStatus.source}</span>` : ''}
+                                                <span class="text-xs px-2 py-0.5 rounded-full ${isCompleted ? 'bg-green-100 text-green-700' : isCurrent ? 'bg-blue-100 text-blue-700' : 'bg-gray-100 text-gray-500'}">
+                                                    ${isCompleted ? 'Validé' : isCurrent ? 'Actuel' : 'En attente'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                        
+                                        ${isCompleted ? `
+                                            <div class="text-sm text-gray-600 mb-2">
+                                                <i class="fas fa-clock mr-1"></i>
+                                                ${formatDate(existingStatus.date)}
+                                                ${existingStatus.validatedBy ? `<span class="ml-2 text-xs">par ${existingStatus.validatedBy}</span>` : ''}
+                                            </div>
+                                        ` : `
+                                            <div class="flex items-center gap-2 mb-2">
+                                                <input type="datetime-local" class="px-3 py-2 border rounded-lg flex-1 text-sm" 
+                                                       ${!isCurrent ? 'disabled' : ''} placeholder="Date de validation">
+                                                <button class="px-3 py-2 rounded-lg bg-orange-500 text-white hover:bg-orange-600 text-sm font-medium ${!isCurrent ? 'opacity-50 cursor-not-allowed' : ''}" 
+                                                        ${!isCurrent ? 'disabled' : ''}>
+                                                    VALIDER
+                                                </button>
+                                            </div>
+                                        `}
+                                        
+                                        ${isCompleted ? '' : '<div class="text-xs text-gray-400">Ce statut sera disponible après validation du précédent</div>'}
+                                    </div>
+                                </div>
+                            `;
+
+                            // Ajouter l'event listener pour la validation si pas encore validé
+                            if (!isCompleted && isCurrent) {
+                                const btn = stepDiv.querySelector('button');
+                                const inp = stepDiv.querySelector('input');
+                                if (btn && inp) {
+                                    btn.onclick = async () => {
+                                        try {
+                                            const v = inp.value ? new Date(inp.value) : new Date();
+                                            const noZ = toLocalIsoNoZ(v);
+                                            await validateStatusApi(docketId, stepName, noZ);
+                                            toast(`Statut "${stepName}" validé avec succès`);
+                                            await renderEnhancedTimeline(docketId, docketNumber); // Refresh timeline
+                                        } catch (e) {
+                                            toast(e.message || 'Erreur validation', 'error');
+                                        }
+                                    };
+                                }
+                            }
+
+                            container.appendChild(stepDiv);
+                        });
+
+                        // Ajouter le bouton refresh timeline
+                        const refreshBtn = container.querySelector('#btn-refresh-timeline');
+                        if (refreshBtn) {
+                            refreshBtn.onclick = () => renderEnhancedTimeline(docketId, docketNumber);
+                        }
+
+                    } else {
+                        container.innerHTML += `
+                            <div class="text-center text-gray-500 py-8">
+                                <i class="fas fa-clock text-4xl mb-3 text-gray-300"></i>
+                                <div>Aucun historique de statut disponible</div>
+                                <div class="text-sm mt-2">Utilisez les outils de timeline pour créer un planning automatique</div>
+                            </div>
+                        `;
+                    }
+                } else {
+                    container.innerHTML = `
+                        <div class="text-center text-gray-500 py-8">
+                            <i class="fas fa-info-circle text-4xl mb-3 text-gray-300"></i>
+                            <div>Informations de timeline non disponibles</div>
+                            <div class="text-sm mt-2">Numéro de dossier requis pour l'affichage de la timeline</div>
+                        </div>
+                    `;
+                }
+
+            } catch (e) {
+                console.error('Erreur lors du rendu de la timeline:', e);
+                container.innerHTML = `
+                    <div class="text-red-600 text-center py-8">
+                        <i class="fas fa-exclamation-triangle text-4xl mb-3"></i>
+                        <div>Erreur lors du chargement de la timeline</div>
+                        <div class="text-sm mt-2">${e.message}</div>
+                    </div>
+                `;
+            }
+        }
+
+        /* ===== Enhanced Details Modal ===== */
+        async function showDocketDetailsEnhanced(id) {
+            try {
+                showLoading();
+                const d = await fetchDocketById(id);
+                appState.currentDocketId = id;
+
+                document.getElementById('details-title').textContent = `Dossier ${d.docketNumber || id}`;
+                document.getElementById('details-grid').innerHTML = `
+                    <div class="bg-white border border-gray-200 rounded-xl p-4">
+                        <div class="text-xs text-gray-500">N° Dossier</div>
+                        <div class="font-bold text-xl text-blue-900">${d.docketNumber || '-'}</div>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-xl p-4">
+                        <div class="text-xs text-gray-500">Expéditeur</div>
+                        <div class="font-semibold text-green-900">${d.sender || '-'}</div>
+                    </div>
+                    <div class="bg-white border border-gray-200 rounded-xl p-4">
+                        <div class="text-xs text-gray-500">Destinataire</div>
+                        <div class="font-semibold text-purple-900">${d.receiver || '-'}</div>
+                    </div>
+                `;
+
+                // Charger la timeline améliorée
+                await renderEnhancedTimeline(id, d.docketNumber);
+
+                // Timeline planning controls
+                const ltaInput = document.getElementById('lta-input');
+                const previewBtn = document.getElementById('btn-preview-timeline');
+                const applyBtn = document.getElementById('btn-apply-timeline');
+
+                if (previewBtn) {
+                    previewBtn.onclick = () => {
+                        const base = ltaInput.value;
+                        const dt = base ? new Date(base) : new Date();
+                        const noZ = toLocalIsoNoZ(dt);
+                        toast('Prévisualisation de timeline à implémenter', 'info');
+                    };
+                }
+
+                if (applyBtn) {
+                    applyBtn.onclick = async () => {
+                        const base = ltaInput.value;
+                        const dt = base ? new Date(base) : new Date();
+                        const noZ = toLocalIsoNoZ(dt);
+                        try {
+                            await applyTimeline(id, noZ, true);
+                            toast('Timeline appliquée');
+                            await renderEnhancedTimeline(id, d.docketNumber);
+                        } catch (e) {
+                            toast(e.message || 'Erreur application', 'error');
+                        }
+                    };
+                }
+
+                await loadDocumentsUI(id);
+                document.getElementById('modal-details').classList.remove('hidden');
+            } catch (e) {
+                toast('Erreur chargement des détails', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -2,8 +2,12 @@ package com.example.docket_medaf.Service;
 
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
+import com.example.docket_medaf.Controller.StatusFilterController;
 import com.example.docket_medaf.Dto.DataGridRequest;
 import com.example.docket_medaf.Dto.DataGridResponse;
 import com.example.docket_medaf.Dto.DocketCreateRequest;
@@ -18,6 +22,7 @@ import com.example.docket_medaf.Entity.Status;
 import com.example.docket_medaf.Mapper.DocketMapper;
 import com.example.docket_medaf.Repository.DocketRepository;
 import com.example.docket_medaf.Repository.HistoriqueRepository;
+import com.example.docket_medaf.Repository.StatusRepository;
 
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -37,8 +42,8 @@ public class DocketServiceImpl implements DocketService {
     private final DocketRepository docketRepository;
     private final DocketMapper mapper;
     private final HistoriqueRepository historiqueRepository;
-    // ✅ Ajout du service de tracking des statuts
     private final StatusProgressionService statusProgressionService;
+    private final StatusRepository statusRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -180,16 +185,13 @@ public class DocketServiceImpl implements DocketService {
         PlannedTimelineDto result = statusProgressionService.applyAutoStatusProgression(docketId, ltaDate,
                 overwriteExisting);
 
-        // Créer une entrée d'historique pour l'application de la timeline
         Docket docket = findOrThrow(docketId);
         Historique historique = new Historique();
         historique.setDocket(docket);
         historique.setAction("Timeline automatique appliquée avec date LTA: " + ltaDate);
         historique.setDate(LocalDateTime.now());
-        // historique.setUser(getCurrentUser()); // TODO: Selon votre système d'auth
 
         historiqueRepository.save(historique);
-
         return result;
     }
 
@@ -198,14 +200,12 @@ public class DocketServiceImpl implements DocketService {
     public void validateStatus(Long docketId, StatusValidationDto validation) {
         statusProgressionService.validateStatus(docketId, validation);
 
-        // Créer un historique spécifique pour la validation manuelle
         Docket docket = findOrThrow(docketId);
         Historique historique = new Historique();
         historique.setDocket(docket);
         historique.setAction("Status validé manuellement: " + validation.statusName() +
                 " à " + validation.validatedAt());
         historique.setDate(LocalDateTime.now());
-        // historique.setUser(getCurrentUser()); // TODO: Selon votre système d'auth
 
         historiqueRepository.save(historique);
     }
@@ -226,14 +226,12 @@ public class DocketServiceImpl implements DocketService {
     @Transactional
     public PlannedTimelineDto applyAutoStatusProgressionAdvanced(Long docketId, LocalDateTime ltaDate,
             boolean overwriteExisting, boolean skipWeekends) {
-        // Pour l'instant, ignorer skipWeekends et utiliser la méthode standard
         return applyAutoStatusProgression(docketId, ltaDate, overwriteExisting);
     }
 
     @Override
     @Transactional(readOnly = true)
     public PlannedTimelineDto previewTimelineAdjustment(Long docketId, LocalDateTime newLtaDate) {
-        // Générer une nouvelle timeline avec la nouvelle date pour prévisualisation
         return generatePlannedTimeline(docketId, newLtaDate);
     }
 
@@ -254,6 +252,230 @@ public class DocketServiceImpl implements DocketService {
                     : Sort.by(field).ascending();
         } catch (Exception e) {
             return Sort.by("createdAt").descending();
+        }
+    }
+
+    // ===== STATISTIQUES =====
+
+    public long countAll() {
+        return docketRepository.count();
+    }
+
+    public long countByStatus(String status) {
+        return docketRepository.countByStatus(status);
+    }
+
+    public Map<String, Long> getAllStats() {
+        Map<String, Long> stats = new HashMap<>();
+        stats.put("total", docketRepository.count());
+        stats.put("shipped", docketRepository.countShippedDockets());
+        stats.put("arrived", docketRepository.countArrivedDockets());
+        stats.put("cleared", docketRepository.countClearedDockets());
+        stats.put("delivered", docketRepository.countDeliveredDockets());
+        stats.put("transfer", docketRepository.countTransferDockets());
+        return stats;
+    }
+
+    // ===== NOUVEAUX MÉTHODES POUR FILTRAGE =====
+
+    private DocketDto toDto(Docket docket) {
+        return mapper.toDto(docket);
+    }
+
+    public PagedResponse<DocketDto> filterDockets(String status, String searchTerm,
+            int page, int size, String sort) {
+
+        Sort.Direction direction = sort.toLowerCase().contains("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
+        String property = sort.split(",")[0];
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(direction, property));
+
+        Page<Docket> docketsPage;
+
+        boolean hasStatus = status != null && !status.trim().isEmpty();
+        boolean hasSearchTerm = searchTerm != null && !searchTerm.trim().isEmpty();
+
+        if (hasStatus && hasSearchTerm) {
+            docketsPage = docketRepository.findByStatusAndSearchTerm(status, searchTerm, pageRequest);
+        } else if (hasStatus) {
+            docketsPage = docketRepository.findByStatusIgnoreCase(status, pageRequest);
+        } else if (hasSearchTerm) {
+            docketsPage = docketRepository.findBySearchTerm(searchTerm, pageRequest);
+        } else {
+            docketsPage = docketRepository.findAll(pageRequest);
+        }
+
+        List<DocketDto> dockets = docketsPage.getContent().stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+
+        return new PagedResponse<>(
+                dockets,
+                docketsPage.getNumber(),
+                docketsPage.getSize(),
+                docketsPage.getTotalElements(),
+                docketsPage.getTotalPages());
+    }
+
+    public List<StatusFilterController.StatusCount> getStatusCounts() {
+        List<Object[]> results = docketRepository.countByStatusGrouped();
+
+        return results.stream()
+                .map(row -> new StatusFilterController.StatusCount(
+                        (String) row[0],
+                        (Long) row[1]))
+                .collect(Collectors.toList());
+    }
+
+    public List<DocketDto> quickSearch(String term, String status) {
+        List<Docket> dockets;
+        boolean hasStatus = status != null && !status.trim().isEmpty();
+
+        if (hasStatus) {
+            dockets = docketRepository.findByQuickSearchWithStatus(term, status);
+        } else {
+            dockets = docketRepository.findByQuickSearch(term);
+        }
+
+        return dockets.stream()
+                .limit(10)
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    public List<StatusInfoDto> getStatusesWithValidationInfo(Long docketId) {
+        List<Status> statuses = statusRepository.findByDocketIdOrderByDateAsc(docketId);
+
+        return statuses.stream()
+                .map(status -> {
+                    StatusInfoDto dto = new StatusInfoDto();
+                    dto.setStatusName(status.getStatusName());
+                    dto.setDate(status.getDate());
+                    dto.setIsValidated(status.getValidatedByUser() != null);
+                    dto.setValidatedBy(
+                            status.getValidatedByUser() != null ? status.getValidatedByUser().getUsername() : null);
+                    dto.setValidatedAt(status.getDate());
+                    dto.setStatusType(determineStatusType(status.getStatusName()));
+                    return dto;
+                })
+                .collect(Collectors.toList());
+    }
+
+    public PagedResponse<DocketDto> advancedFilter(String status, String searchTerm,
+            LocalDateTime fromDate, LocalDateTime toDate,
+            Double weightMin, Double weightMax,
+            String fromLocation, String toLocation,
+            String carrier, String validationFilter,
+            int page, int size, String sort) {
+
+        Sort.Direction direction = sort.toLowerCase().contains("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
+        String property = sort.split(",")[0];
+        PageRequest pageRequest = PageRequest.of(page, size, Sort.by(direction, property));
+
+        Page<Docket> docketsPage = docketRepository.findWithAdvancedFilters(
+                status, searchTerm, fromDate, toDate, pageRequest);
+
+        List<DocketDto> dockets = docketsPage.getContent().stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+
+        return new PagedResponse<>(
+                dockets,
+                docketsPage.getNumber(),
+                docketsPage.getSize(),
+                docketsPage.getTotalElements(),
+                docketsPage.getTotalPages());
+    }
+
+    public List<DocketDto> findDocketsWithValidatedStatuses() {
+        List<Docket> dockets = docketRepository.findDocketsWithValidatedStatuses();
+        return dockets.stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    public Map<String, Object> getStatsByPeriod(LocalDateTime startDate, LocalDateTime endDate) {
+        List<Object[]> results = docketRepository.getStatsByPeriod(startDate, endDate);
+
+        Map<String, Object> stats = new HashMap<>();
+        for (Object[] row : results) {
+            String status = (String) row[0];
+            Long count = (Long) row[1];
+            Double avgWeight = (Double) row[2];
+            Long totalPackages = (Long) row[3];
+
+            Map<String, Object> statusStats = new HashMap<>();
+            statusStats.put("count", count);
+            statusStats.put("averageWeight", avgWeight);
+            statusStats.put("totalPackages", totalPackages);
+
+            stats.put(status, statusStats);
+        }
+        return stats;
+    }
+
+    private String determineStatusType(String statusName) {
+        if ("Shipped".equals(statusName) || "Delivered".equals(statusName)) {
+            return "MANUAL";
+        }
+        return "AUTO";
+    }
+
+    // ===== DTO =====
+    public static class StatusInfoDto {
+        private String statusName;
+        private LocalDateTime date;
+        private boolean isValidated;
+        private String validatedBy;
+        private LocalDateTime validatedAt;
+        private String statusType;
+
+        // Getters et setters
+        public String getStatusName() {
+            return statusName;
+        }
+
+        public void setStatusName(String statusName) {
+            this.statusName = statusName;
+        }
+
+        public LocalDateTime getDate() {
+            return date;
+        }
+
+        public void setDate(LocalDateTime date) {
+            this.date = date;
+        }
+
+        public boolean isValidated() {
+            return isValidated;
+        }
+
+        public void setIsValidated(boolean validated) {
+            isValidated = validated;
+        }
+
+        public String getValidatedBy() {
+            return validatedBy;
+        }
+
+        public void setValidatedBy(String validatedBy) {
+            this.validatedBy = validatedBy;
+        }
+
+        public LocalDateTime getValidatedAt() {
+            return validatedAt;
+        }
+
+        public void setValidatedAt(LocalDateTime validatedAt) {
+            this.validatedAt = validatedAt;
+        }
+
+        public String getStatusType() {
+            return statusType;
+        }
+
+        public void setStatusType(String statusType) {
+            this.statusType = statusType;
         }
     }
 }

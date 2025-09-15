@@ -3,6 +3,7 @@ package com.example.docket_medaf.Controller;
 import java.util.HashMap;
 import com.example.docket_medaf.Dto.*;
 import com.example.docket_medaf.Service.DocketService;
+import com.example.docket_medaf.Service.DocketServiceImpl;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -19,8 +20,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +37,7 @@ import java.util.Map;
 // @CrossOrigin(origins = { "http://localhost:3000", "http://localhost:8080" })
 public class DocketApiController {
     private final DocketService docketService;
+    private final DocketServiceImpl docketServiceImpl;
 
     @Operation(summary = "Lister tous les dockets", description = "Récupère une liste paginée de dockets avec recherche")
     @ApiResponses(value = {
@@ -239,27 +243,30 @@ public class DocketApiController {
     // }
     // }
 
-    @Operation(summary = "Statistiques des dockets", description = "Récupère des statistiques sur les dockets")
-    @GetMapping("/stats")
-    public ResponseEntity<com.example.docket_medaf.Dto.ApiResponse<Map<String, Object>>> getStats() {
-        try {
-            // TODO: Implémenter les vraies statistiques
-            Map<String, Object> stats = new HashMap<>();
-            stats.put("totalDockets", 100);
-            stats.put("shippedDockets", 45);
-            stats.put("deliveredDockets", 35);
-            stats.put("pendingDockets", 20);
-            stats.put("averageWeight", 15.5);
+    // @Operation(summary = "Statistiques des dockets", description = "Récupère des
+    // statistiques sur les dockets")
+    // @GetMapping("/stats")
+    // public ResponseEntity<com.example.docket_medaf.Dto.ApiResponse<Map<String,
+    // Object>>> getStats() {
+    // try {
+    // TODO: Implémenter les vraies statistiques
+    // Map<String, Object> stats = new HashMap<>();
+    // stats.put("totalDockets", 100);
+    // stats.put("shippedDockets", 45);
+    // stats.put("deliveredDockets", 35);
+    // stats.put("pendingDockets", 20);
+    // stats.put("averageWeight", 15.5);
 
-            return ResponseEntity
-                    .ok(com.example.docket_medaf.Dto.ApiResponse.success("Statistiques récupérées", stats));
-        } catch (Exception e) {
-            log.error("Erreur lors de la récupération des statistiques", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                    .body(com.example.docket_medaf.Dto.ApiResponse
-                            .error("Erreur lors de la récupération des statistiques"));
-        }
-    }
+    // return ResponseEntity
+    // .ok(com.example.docket_medaf.Dto.ApiResponse.success("Statistiques
+    // récupérées", stats));
+    // } catch (Exception e) {
+    // log.error("Erreur lors de la récupération des statistiques", e);
+    // return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+    // .body(com.example.docket_medaf.Dto.ApiResponse
+    // .error("Erreur lors de la récupération des statistiques"));
+    // }
+    // }
 
     @Operation(summary = "Recherche avancée", description = "Recherche avancée avec filtres complexes")
     @PostMapping("/search")
@@ -311,5 +318,58 @@ public class DocketApiController {
             return "\"" + value.replace("\"", "\"\"") + "\"";
         }
         return value;
+    }
+
+    @Operation(summary = "Statistiques des dockets", description = "Récupère des statistiques réelles sur les dockets")
+    @GetMapping("/stats")
+    public ResponseEntity<com.example.docket_medaf.Dto.ApiResponse<Map<String, Object>>> getStats() {
+        try {
+            // Récupération des vraies statistiques depuis la base de données
+            Map<String, Long> stats = docketServiceImpl.getAllStats();
+
+            Map<String, Object> response = new HashMap<>();
+            response.put("totalDockets", stats.get("total"));
+            response.put("shippedDockets", stats.get("shipped"));
+            response.put("arrivedDockets", stats.get("arrived"));
+            response.put("clearedDockets", stats.get("cleared"));
+            response.put("deliveredDockets", stats.get("delivered"));
+            response.put("transferDockets", stats.get("transfer"));
+
+            // Données supplémentaires utiles
+            response.put("lastUpdate", LocalDateTime.now());
+            response.put("timestamp", System.currentTimeMillis());
+
+            return ResponseEntity.ok(
+                    com.example.docket_medaf.Dto.ApiResponse.success("Statistiques récupérées avec succès", response));
+        } catch (Exception e) {
+            log.error("Erreur lors de la récupération des statistiques", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(com.example.docket_medaf.Dto.ApiResponse
+                            .error("Erreur lors de la récupération des statistiques"));
+        }
+    }
+
+    @GetMapping("/{id}")
+    public String show(@PathVariable Long id, Model model) {
+        try {
+            DocketDto docket = docketService.get(id);
+            List<?> statusHistory = docketService.findStatusByDocket(id);
+            List<?> ltaDocuments = docketService.findDocsByDocketAndType(id, "LTA");
+            List<?> podDocuments = docketService.findDocsByDocketAndType(id, "POD");
+
+            model.addAttribute("docket", docket);
+            model.addAttribute("statuses", statusHistory);
+            model.addAttribute("documentsLTA", ltaDocuments);
+            model.addAttribute("documentsPOD", podDocuments);
+            model.addAttribute("pageTitle", "Dossier " + docket.getDocketNumber());
+
+            // view = templates/dockets/detail.html
+            return "dockets/detail";
+
+        } catch (Exception e) {
+            log.error("Docket {} introuvable", id, e);
+            model.addAttribute("error", "Docket non trouvé");
+            return "error";
+        }
     }
 }
