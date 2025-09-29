@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedAfrica Logistics - Gestion des Documents</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .header-gradient {
+            background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
+        }
+
+        .btn-orange {
+            background: linear-gradient(135deg, #ea580c 0%, #dc2626 100%);
+        }
+
+        .btn-orange:hover {
+            background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        }
+
+        .table-row:hover {
+            background-color: #fef7ff;
+        }
+
+        .modal {
+            display: none;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .status-delivered {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .status-shipped {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+        }
+
+        .status-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .loading {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        .spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #ea580c;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50">
+    <!-- Header -->
+    <header class="header-gradient text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <i class="fas fa-truck text-2xl"></i>
+                    <div>
+                        <h1 class="text-xl font-bold">MedAfrica Logistics</h1>
+                        <p class="text-sm opacity-90">Système de Gestion des Documents</p>
+                    </div>
+                </div>
+                <nav class="flex items-center space-x-6">
+                    <a href="#" class="flex items-center space-x-2 hover:text-orange-200">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Dashboard</span>
+                    </a>
+                    <a href="#" class="flex items-center space-x-2 hover:text-orange-200">
+                        <i class="fas fa-folder-open"></i>
+                        <span>Dossiers</span>
+                    </a>
+                    <a href="#" class="flex items-center space-x-2 hover:text-orange-200">
+                        <i class="fas fa-search"></i>
+                        <span>Lookup</span>
+                    </a>
+                    <a href="#" class="flex items-center space-x-2 hover:text-orange-200">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Log out</span>
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Loading Indicator -->
+    <div id="loadingIndicator" class="fixed top-20 right-4 bg-white p-4 rounded-lg shadow-lg z-50 hidden">
+        <div class="flex items-center space-x-2">
+            <div class="spinner"></div>
+            <span>Chargement...</span>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container mx-auto px-4 py-6">
+        <!-- Search and Filters -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Rechercher par numéro, expéd..."
+                            class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                    <select id="statusFilter"
+                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                        <option value="all">Tous les statuts</option>
+                        <option value="delivered">Delivered</option>
+                        <option value="shipped">Shipped</option>
+                        <option value="pending">En attente</option>
+                    </select>
+                    <select id="typeFilter"
+                        class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500">
+                        <option value="all">Tous les types</option>
+                        <option value="LTA">LTA</option>
+                        <option value="POD">POD</option>
+                    </select>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button onclick="refreshDocuments()"
+                        class="px-4 py-2 text-orange-600 border border-orange-600 rounded-lg hover:bg-orange-50 flex items-center space-x-2">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>Actualiser</span>
+                    </button>
+                    <button onclick="openUploadModal()"
+                        class="px-4 py-2 btn-orange text-white rounded-lg hover:shadow-lg flex items-center space-x-2">
+                        <i class="fas fa-plus"></i>
+                        <span>Nouveau Document</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Documents Table -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-table text-orange-600"></i>
+                    <h2 class="text-lg font-semibold text-gray-800">Tableau des Documents</h2>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                TYPE</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                NOM FICHIER</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                DATE UPLOAD</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                TAILLE</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                DOCKET</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                ACTIONS</th>
+                        </tr>
+                    </thead>
+                    <tbody id="documentsTableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Dynamic content will be loaded here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div id="uploadModal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Upload Document</h3>
+                    <button onclick="closeUploadModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <form id="uploadForm" enctype="multipart/form-data">
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Sélectionner Dossier</label>
+                        <select id="docketSelect"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                            required>
+                            <option value="">Choisir un dossier...</option>
+                        </select>
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Type de Document</label>
+                        <select id="documentType"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                            required>
+                            <option value="LTA">LTA</option>
+                            <option value="POD">POD</option>
+                        </select>
+                    </div>
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Fichier</label>
+                        <div
+                            class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-orange-500 transition-colors">
+                            <input type="file" id="fileInput" class="hidden" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                                required>
+                            <button type="button" onclick="document.getElementById('fileInput').click()"
+                                class="text-orange-600 hover:text-orange-700">
+                                <i class="fas fa-cloud-upload-alt text-2xl mb-2"></i>
+                                <p>Cliquez pour sélectionner un fichier</p>
+                                <p class="text-sm text-gray-500">PDF, JPG, PNG, DOC (max 10MB)</p>
+                            </button>
+                            <div id="selectedFile" class="mt-2 text-sm text-gray-600"></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-end space-x-3">
+                        <button type="button" onclick="closeUploadModal()"
+                            class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                            Annuler
+                        </button>
+                        <button type="submit" class="px-4 py-2 btn-orange text-white rounded-lg hover:shadow-lg">
+                            <i class="fas fa-upload mr-2"></i>
+                            Upload
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- View Documents Modal -->
+    <div id="viewModal" class="modal fixed inset-0 bg-black bg-opacity-50 items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-semibold text-gray-800">Documents du Dossier</h3>
+                    <button onclick="closeViewModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div id="documentsContent">
+                    <!-- Dynamic content will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8082';
+        let allDocuments = [];
+        let allDockets = [];
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function () {
+            loadDockets();
+            loadDocuments();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', filterDocuments);
+            document.getElementById('statusFilter').addEventListener('change', filterDocuments);
+            document.getElementById('typeFilter').addEventListener('change', filterDocuments);
+
+            document.getElementById('fileInput').addEventListener('change', function (e) {
+                const file = e.target.files[0];
+                if (file) {
+                    document.getElementById('selectedFile').textContent = `Fichier sélectionné: ${file.name}`;
+                }
+            });
+
+            document.getElementById('uploadForm').addEventListener('submit', handleUpload);
+        }
+
+        // Load dockets for the select dropdown
+        async function loadDockets() {
+            try {
+                setLoading(true);
+                const response = await fetch(`${API_BASE_URL}/api/dockets`);
+                if (!response.ok) throw new Error('Erreur de chargement des dossiers');
+
+                const data = await response.json();
+                allDockets = data.data || data; // Handle both ApiResponse format and direct array
+
+                const docketSelect = document.getElementById('docketSelect');
+                docketSelect.innerHTML = '<option value="">Choisir un dossier...</option>';
+
+                allDockets.forEach(docket => {
+                    const option = document.createElement('option');
+                    option.value = docket.id;
+                    option.textContent = `${docket.docketNumber || docket.number} - ${docket.expediteur || docket.sender}`;
+                    docketSelect.appendChild(option);
+                });
+
+                setLoading(false);
+            } catch (error) {
+                console.error('Error loading dockets:', error);
+                showNotification('Erreur lors du chargement des dossiers', 'error');
+                setLoading(false);
+            }
+        }
+
+        // Load all documents using the DocumentController API
+        async function loadDocuments() {
+            setLoading(true);
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/documents`);
+                if (!response.ok) throw new Error('Erreur de chargement des documents');
+
+                const documents = await response.json();
+                allDocuments = documents;
+                renderDocuments(allDocuments);
+                setLoading(false);
+
+            } catch (error) {
+                console.error('Error loading documents:', error);
+                showNotification('Erreur lors du chargement des documents', 'error');
+                setLoading(false);
+            }
+        }
+
+        function renderDocuments(documents) {
+            const tbody = document.getElementById('documentsTableBody');
+
+            if (documents.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                            <i class="fas fa-inbox text-4xl mb-2 opacity-50"></i>
+                            <p>Aucun document trouvé</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = documents.map(doc => `
+                <tr class="table-row hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">${doc.id}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-medium rounded-full ${doc.type === 'LTA' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}">
+                            ${doc.type || 'N/A'}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-900">${doc.filename || doc.fileName || 'N/A'}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatDate(doc.uploadDate || doc.createdAt)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${formatFileSize(doc.fileSize)}</td>
+                    <td class="px-6 py-4 text-sm text-gray-900">${getDocketInfo(doc.docketId)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-right">
+                        <div class="flex space-x-1">
+                            <button onclick="downloadDocument(${doc.docketId}, '${doc.type}', '${doc.filePath || doc.filename}')" 
+                                    class="p-2 text-blue-600 hover:bg-blue-50 rounded" title="Télécharger">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button onclick="editDocument(${doc.id})" class="p-2 text-orange-600 hover:bg-orange-50 rounded" title="Modifier">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deleteDocument(${doc.id})" class="p-2 text-red-600 hover:bg-red-50 rounded" title="Supprimer">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function getDocketInfo(docketId) {
+            const docket = allDockets.find(d => d.id === docketId);
+            return docket ? `${docket.docketNumber || docket.number}` : `ID: ${docketId}`;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'N/A';
+            try {
+                return new Date(dateString).toLocaleDateString('fr-FR');
+            } catch {
+                return dateString;
+            }
+        }
+
+        function formatFileSize(size) {
+            if (!size) return 'N/A';
+            if (size < 1024) return size + ' B';
+            if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+            return (size / (1024 * 1024)).toFixed(1) + ' MB';
+        }
+
+        function filterDocuments() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const typeFilter = document.getElementById('typeFilter').value;
+
+            let filtered = allDocuments.filter(doc => {
+                const matchesSearch = (doc.filename || '').toLowerCase().includes(searchTerm) ||
+                    (doc.type || '').toLowerCase().includes(searchTerm) ||
+                    getDocketInfo(doc.docketId).toLowerCase().includes(searchTerm);
+
+                const matchesType = typeFilter === 'all' || (doc.type || '').toLowerCase() === typeFilter.toLowerCase();
+
+                return matchesSearch && matchesType;
+            });
+
+            renderDocuments(filtered);
+        }
+
+        function refreshDocuments() {
+            loadDocuments();
+            showNotification('Documents actualisés', 'success');
+        }
+
+        function openUploadModal() {
+            document.getElementById('uploadModal').classList.add('active');
+        }
+
+        function closeUploadModal() {
+            document.getElementById('uploadModal').classList.remove('active');
+            document.getElementById('uploadForm').reset();
+            document.getElementById('selectedFile').textContent = '';
+        }
+
+        // Handle document upload using DocketDocumentController
+        async function handleUpload(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            const docketId = document.getElementById('docketSelect').value;
+            const documentType = document.getElementById('documentType').value;
+            const file = document.getElementById('fileInput').files[0];
+
+            if (!docketId || !file) {
+                showNotification('Veuillez remplir tous les champs', 'error');
+                return;
+            }
+
+            formData.append('type', documentType);
+            formData.append('file', file);
+
+            try {
+                setLoading(true);
+                const response = await fetch(`${API_BASE_URL}/docket/api/dockets/${docketId}/documents`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Erreur lors de l\'upload');
+                }
+
+                const result = await response.json();
+                showNotification(result.message || 'Document uploadé avec succès', 'success');
+                closeUploadModal();
+                loadDocuments(); // Refresh the documents list
+                setLoading(false);
+
+            } catch (error) {
+                console.error('Error uploading document:', error);
+                showNotification(error.message || 'Erreur lors de l\'upload', 'error');
+                setLoading(false);
+            }
+        }
+
+        // View documents for a specific docket
+        async function viewDocumentsByDocket(docketId) {
+            try {
+                setLoading(true);
+
+                // Load LTA documents
+                const ltaResponse = await fetch(`${API_BASE_URL}/docket/api/dockets/${docketId}/documents/LTA`);
+                const ltaResult = await ltaResponse.json();
+                const ltaDocuments = ltaResult.data || [];
+
+                // Load POD documents
+                const podResponse = await fetch(`${API_BASE_URL}/docket/api/dockets/${docketId}/documents/POD`);
+                const podResult = await podResponse.json();
+                const podDocuments = podResult.data || [];
+
+                showDocumentsModal(docketId, ltaDocuments, podDocuments);
+                setLoading(false);
+
+            } catch (error) {
+                console.error('Error loading documents:', error);
+                showNotification('Erreur lors du chargement des documents', 'error');
+                setLoading(false);
+            }
+        }
+
+        function showDocumentsModal(docketId, ltaDocuments, podDocuments) {
+            const content = document.getElementById('documentsContent');
+            content.innerHTML = `
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="font-semibold text-lg mb-4 text-blue-600">Documents LTA</h4>
+                        <div class="space-y-2">
+                            ${ltaDocuments.map(doc => `
+                                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                                    <div class="flex items-center space-x-3">
+                                        <i class="fas fa-file-pdf text-red-600"></i>
+                                        <div>
+                                            <p class="font-medium">${doc.filename}</p>
+                                            <p class="text-sm text-gray-500">${formatFileSize(doc.fileSize)} • ${formatDate(doc.uploadDate)}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button onclick="downloadDocument('${docketId}', 'LTA', '${doc.filePath}')" class="text-blue-600 hover:text-blue-800">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                        <button onclick="deleteDocumentFile('${docketId}', 'LTA', '${doc.filename}')" class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                            ${ltaDocuments.length === 0 ? '<p class="text-gray-500 text-center py-4">Aucun document LTA</p>' : ''}
+                        </div>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold text-lg mb-4 text-green-600">Documents POD</h4>
+                        <div class="space-y-2">
+                            ${podDocuments.map(doc => `
+                                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                                    <div class="flex items-center space-x-3">
+                                        <i class="fas fa-file-pdf text-red-600"></i>
+                                        <div>
+                                            <p class="font-medium">${doc.filename}</p>
+                                            <p class="text-sm text-gray-500">${formatFileSize(doc.fileSize)} • ${formatDate(doc.uploadDate)}</p>
+                                        </div>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button onclick="downloadDocument('${docketId}', 'POD', '${doc.filePath}')" class="text-blue-600 hover:text-blue-800">
+                                            <i class="fas fa-download"></i>
+                                        </button>
+                                        <button onclick="deleteDocumentFile('${docketId}', 'POD', '${doc.filename}')" class="text-red-600 hover:text-red-800">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                            ${podDocuments.length === 0 ? '<p class="text-gray-500 text-center py-4">Aucun document POD</p>' : ''}
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('viewModal').classList.add('active');
+        }
+
+        function closeViewModal() {
+            document.getElementById('viewModal').classList.remove('active');
+        }
+
+        // Download document using DocketDocumentController
+        async function downloadDocument(docketId, type, filePath) {
+            try {
+                const url = `${API_BASE_URL}/docket/api/dockets/${docketId}/download?path=${encodeURIComponent(filePath)}`;
+                window.open(url, '_blank');
+                showNotification('Téléchargement en cours...', 'info');
+            } catch (error) {
+                console.error('Error downloading document:', error);
+                showNotification('Erreur lors du téléchargement', 'error');
+            }
+        }
+
+        // Delete document file using DocketDocumentController
+        async function deleteDocumentFile(docketId, type, filename) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer ce document ?')) return;
+
+            try {
+                setLoading(true);
+                const response = await fetch(`${API_BASE_URL}/docket/api/dockets/${docketId}/documents/${type}/${filename}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erreur lors de la suppression');
+                }
+
+                const result = await response.json();
+                showNotification(result.message || 'Document supprimé avec succès', 'success');
+                viewDocumentsByDocket(docketId); // Refresh the modal
+                loadDocuments(); // Refresh the main table
+                setLoading(false);
+
+            } catch (error) {
+                console.error('Error deleting document:', error);
+                showNotification('Erreur lors de la suppression', 'error');
+                setLoading(false);
+            }
+        }
+
+        // Edit document using DocumentController
+        async function editDocument(id) {
+            try {
+                setLoading(true);
+                // First get the document
+                const response = await fetch(`${API_BASE_URL}/api/documents/${id}`);
+                if (!response.ok) throw new Error('Document non trouvé');
+
+                const document = await response.json();
+
+                // For now, show info - implement edit modal as needed
+                showNotification(`Edition du document: ${document.filename || document.id}`, 'info');
+                setLoading(false);
+
+            } catch (error) {
+                console.error('Error loading document for edit:', error);
+                showNotification('Erreur lors du chargement du document', 'error');
+                setLoading(false);
+            }
+        }
+
+        // Delete document using DocumentController
+        async function deleteDocument(id) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer ce document ?')) return;
+
+            try {
+                setLoading(true);
+                const response = await fetch(`${API_BASE_URL}/api/documents/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Erreur lors de la suppression');
+                }
+
+                showNotification('Document supprimé avec succès', 'success');
+                loadDocuments(); // Refresh the table
+                setLoading(false);
+
+            } catch (error) {
+                console.error('Error deleting document:', error);
+                showNotification('Erreur lors de la suppression', 'error');
+                setLoading(false);
+            }
+        }
+
+        function setLoading(loading) {
+            const indicator = document.getElementById('loadingIndicator');
+            if (loading) {
+                indicator.classList.remove('hidden');
+            } else {
+                indicator.classList.add('hidden');
+            }
+        }
+
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-4 py-3 rounded-lg shadow-lg z-50 transition-all transform translate-x-0 ${type === 'success' ? 'bg-green-500 text-white' :
+                type === 'error' ? 'bg-red-500 text-white' :
+                    type === 'info' ? 'bg-blue-500 text-white' :
+                        'bg-gray-500 text-white'
+                }`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-2">
+                    <i class="fas ${type === 'success' ? 'fa-check-circle' :
+                    type === 'error' ? 'fa-exclamation-circle' :
+                        type === 'info' ? 'fa-info-circle' :
+                            'fa-bell'
+                }"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+
+            document.body.appendChild(notification);
+
+            // Remove after 3 seconds
+            setTimeout(() => {
+                notification.style.transform = 'translateX(100%)';
+                setTimeout(() => {
+                    if (document.body.contains(notification)) {
+                        document.body.removeChild(notification);
+                    }
+                }, 300);
+            }, 3000);
+        }
+
+        // Additional utility functions for error handling
+        function handleApiError(error, defaultMessage) {
+            console.error(defaultMessage, error);
+            let errorMessage = defaultMessage;
+
+            if (error.response) {
+                // API returned an error response
+                error.response.json().then(data => {
+                    errorMessage = data.message || defaultMessage;
+                    showNotification(errorMessage, 'error');
+                }).catch(() => {
+                    showNotification(defaultMessage, 'error');
+                });
+            } else {
+                // Network or other error
+                errorMessage = error.message || defaultMessage;
+                showNotification(errorMessage, 'error');
+            }
+        }
+
+        // File validation
+        function validateFile(file) {
+            const maxSize = 10 * 1024 * 1024; // 10MB
+            const allowedTypes = [
+                'application/pdf',
+                'image/jpeg',
+                'image/jpg',
+                'image/png',
+                'application/msword',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            ];
+
+            if (file.size > maxSize) {
+                throw new Error('Le fichier dépasse la taille maximale de 10MB');
+            }
+
+            if (!allowedTypes.includes(file.type)) {
+                throw new Error('Type de fichier non autorisé. Utilisez: PDF, JPG, PNG, DOC, DOCX');
+            }
+
+            return true;
+        }
+
+        // Enhanced file input validation
+        document.getElementById('fileInput').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            const selectedFileDiv = document.getElementById('selectedFile');
+
+            if (file) {
+                try {
+                    validateFile(file);
+                    selectedFileDiv.innerHTML = `
+                        <div class="flex items-center space-x-2 text-green-600">
+                            <i class="fas fa-check-circle"></i>
+                            <span>Fichier sélectionné: ${file.name} (${formatFileSize(file.size)})</span>
+                        </div>
+                    `;
+                } catch (error) {
+                    selectedFileDiv.innerHTML = `
+                        <div class="flex items-center space-x-2 text-red-600">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span>${error.message}</span>
+                        </div>
+                    `;
+                    e.target.value = ''; // Clear the invalid file
+                }
+            } else {
+                selectedFileDiv.textContent = '';
+            }
+        });
+
+        // Enhanced search with debouncing
+        let searchTimeout;
+        document.getElementById('searchInput').addEventListener('input', function () {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(filterDocuments, 300);
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function (e) {
+            // Ctrl+N or Cmd+N for new document
+            if ((e.ctrlKey || e.metaKey) && e.key === 'n') {
+                e.preventDefault();
+                openUploadModal();
+            }
+
+            // Escape to close modals
+            if (e.key === 'Escape') {
+                closeUploadModal();
+                closeViewModal();
+            }
+
+            // Ctrl+R or Cmd+R for refresh (override browser refresh)
+            if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+                e.preventDefault();
+                refreshDocuments();
+            }
+        });
+
+        // Auto-refresh documents every 5 minutes
+        setInterval(() => {
+            loadDocuments();
+        }, 5 * 60 * 1000);
+
+        // Add context menu for table rows
+        function addContextMenu() {
+            const tbody = document.getElementById('documentsTableBody');
+            tbody.addEventListener('contextmenu', function (e) {
+                e.preventDefault();
+
+                // Find the closest table row
+                const row = e.target.closest('tr');
+                if (!row) return;
+
+                // Extract document ID from the row (assuming it's in the first cell)
+                const docId = row.cells[0].textContent;
+
+                // Create context menu (implement as needed)
+                showNotification('Menu contextuel - Document ID: ' + docId, 'info');
+            });
+        }
+
+        // Initialize context menu after DOM load
+        document.addEventListener('DOMContentLoaded', function () {
+            addContextMenu();
+        });
+
+        // Export functionality (bonus feature)
+        function exportDocuments() {
+            try {
+                const csvContent = convertToCSV(allDocuments);
+                const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+
+                if (link.download !== undefined) {
+                    const url = URL.createObjectURL(blob);
+                    link.setAttribute('href', url);
+                    link.setAttribute('download', `documents_${new Date().toISOString().split('T')[0]}.csv`);
+                    link.style.visibility = 'hidden';
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    showNotification('Export CSV créé avec succès', 'success');
+                }
+            } catch (error) {
+                showNotification('Erreur lors de l\'export', 'error');
+            }
+        }
+
+        function convertToCSV(data) {
+            if (!data.length) return '';
+
+            const headers = ['ID', 'Type', 'Nom Fichier', 'Date Upload', 'Taille', 'Docket ID'];
+            const csvRows = [headers.join(',')];
+
+            data.forEach(doc => {
+                const row = [
+                    doc.id,
+                    doc.type || '',
+                    `"${(doc.filename || '').replace(/"/g, '""')}"`,
+                    formatDate(doc.uploadDate || doc.createdAt),
+                    doc.fileSize || '',
+                    doc.docketId || ''
+                ];
+                csvRows.push(row.join(','));
+            });
+
+            return csvRows.join('\n');
+        }
+
+        // Add export button to the UI (you can add this to the HTML if needed)
+        function addExportButton() {
+            const buttonContainer = document.querySelector('.flex.items-center.space-x-3');
+            if (buttonContainer) {
+                const exportBtn = document.createElement('button');
+                exportBtn.onclick = exportDocuments;
+                exportBtn.className = 'px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center space-x-2';
+                exportBtn.innerHTML = '<i class="fas fa-file-export"></i><span>Export CSV</span>';
+                buttonContainer.appendChild(exportBtn);
+            }
+        }
+
+        // Performance optimization: Virtual scrolling for large datasets
+        function renderDocumentsVirtual(documents) {
+            // Implement virtual scrolling if you have large datasets (1000+ documents)
+            // For now, we'll use the standard rendering
+            renderDocuments(documents);
+        }
+
+        // Error boundary wrapper for async functions
+        function withErrorHandling(asyncFn, errorMessage) {
+            return async function (...args) {
+                try {
+                    return await asyncFn.apply(this, args);
+                } catch (error) {
+                    handleApiError(error, errorMessage);
+                    setLoading(false);
+                }
+            };
+        }
+
+        // Wrap critical functions with error handling
+        const safeLoadDocuments = withErrorHandling(loadDocuments, 'Erreur lors du chargement des documents');
+        const safeLoadDockets = withErrorHandling(loadDockets, 'Erreur lors du chargement des dossiers');
+        const safeHandleUpload = withErrorHandling(handleUpload, 'Erreur lors de l\'upload');
+
+        // Override the original functions with safe versions
+        window.loadDocuments = safeLoadDocuments;
+        window.loadDockets = safeLoadDockets;
+        window.handleUpload = safeHandleUpload;
+    </script>
+</body>
+
+</html>

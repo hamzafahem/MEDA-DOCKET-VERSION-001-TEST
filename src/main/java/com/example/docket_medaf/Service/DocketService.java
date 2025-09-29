@@ -18,7 +18,7 @@ public interface DocketService {
 
     PagedResponse<DocketDto> list(String q, int page, int size, String sort);
 
-    Page<Docket> listForPage(String q, PageRequest pr); // للـ Thymeleaf
+    Page<Docket> listForPage(String q, PageRequest pr);
 
     DocketDto get(Long id);
 

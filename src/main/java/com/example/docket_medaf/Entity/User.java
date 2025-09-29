@@ -3,6 +3,8 @@ package com.example.docket_medaf.Entity;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -32,6 +34,7 @@ public class User {
     private String password; // hashé
 
     @Column(nullable = false)
+    @JsonIgnore
     private String role; // USER / ADMIN
 
     private String email;
@@ -40,9 +43,11 @@ public class User {
 
     // Relations
     @OneToMany(mappedBy = "validatedByUser", cascade = CascadeType.ALL)
+    @JsonIgnore // Zid hada bach ma ykhdmush f serialization
     private List<Status> statuses;
 
     @OneToMany(mappedBy = "user", cascade = CascadeType.ALL)
+    @JsonIgnore // W hada kameen
     private List<Historique> historiques;
 
 }

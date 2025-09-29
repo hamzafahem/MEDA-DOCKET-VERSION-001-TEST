@@ -1,5 +1,9 @@
 package com.example.docket_medaf.Controller;
 
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import lombok.RequiredArgsConstructor;
@@ -12,12 +16,7 @@ public class PageController {
 
     @GetMapping("/")
     public String getMethodName() {
-        return "Login";
-    }
-
-    @GetMapping("/med")
-    public String med() {
-        return "med";
+        return "BackUp";
     }
 
     @GetMapping("/test")
@@ -25,19 +24,9 @@ public class PageController {
         return "test";
     }
 
-    @GetMapping("/bono")
-    public String hhhh() {
-        return "bono";
-    }
-
     @GetMapping("/naa")
     public String errorPagfe() {
         return "naa";
-    }
-
-    @GetMapping("/rec")
-    public String recherche() {
-        return "recherche";
     }
 
     @GetMapping("/dd")
@@ -65,13 +54,34 @@ public class PageController {
         return "17-09";
     }
 
-    @GetMapping("/20")
-    public String tttt() {
-        return "20-20";
-    }
-
     @GetMapping("/ind")
     public String IND() {
         return "ind";
     }
+
+    @GetMapping("/imp")
+    public String Dockets_Excel_Import() {
+        return "Dockets_Excel_Import";
+    }
+
+    @GetMapping("/data")
+    public String data() {
+        return "data";
+    }
+
+    @GetMapping("/s")
+    public String Status() {
+        return "Status";
+    }
+
+    @GetMapping("/DocumentCrud")
+    public String DocumentCrud() {
+        return "DocumentCrud";
+    }
+
+    @GetMapping("/fileDock")
+    public String fileDock() {
+        return "fileDock";
+    }
+
 }

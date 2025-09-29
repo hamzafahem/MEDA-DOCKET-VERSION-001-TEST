@@ -67,27 +67,7 @@ public class DocketApiController {
             @ApiResponse(responseCode = "200", description = "Docket trouvé", content = @Content(schema = @Schema(implementation = DocketDto.class))),
             @ApiResponse(responseCode = "404", description = "Docket non trouvé")
     })
-    // @GetMapping("/{id}")
-    // public ResponseEntity<com.example.docket_medaf.Dto.ApiResponse<DocketDto>>
-    // get(@PathVariable Long id) {
-    // try {
-    // DocketDto docket = docketService.get(id);
-    // return ResponseEntity
-    // .ok(com.example.docket_medaf.Dto.ApiResponse.success("Docket récupéré avec
-    // succès", docket));
-    // } catch (Exception e) {
-    // log.error("Erreur lors de la récupération du docket {}", id, e);
-    // return ResponseEntity.status(HttpStatus.NOT_FOUND)
-    // .body(com.example.docket_medaf.Dto.ApiResponse.error("Docket non trouvé"));
-    // }
-    // }
 
-    // @Operation(summary = "Créer un nouveau docket", description = "Crée un
-    // nouveau docket avec les informations fournies")
-    // @ApiResponses(value = {
-    // @ApiResponse(responseCode = "201", description = "Docket créé avec succès"),
-    // @ApiResponse(responseCode = "400", description = "Données invalides")
-    // })
     @PostMapping
     public ResponseEntity<com.example.docket_medaf.Dto.ApiResponse<DocketDto>> create(
             @Valid @RequestBody DocketCreateRequest request) {
@@ -164,50 +144,53 @@ public class DocketApiController {
         }
     }
 
-    @Operation(summary = "Export des dockets", description = "Exporte les dockets au format CSV")
-    @GetMapping("/export")
-    public ResponseEntity<byte[]> export(@RequestParam(defaultValue = "") String q) {
-        try {
-            List<DocketDto> dockets = docketService.export(q);
+    // @Operation(summary = "Export des dockets", description = "Exporte les dockets
+    // au format CSV")
+    // @GetMapping("/export")
+    // public ResponseEntity<byte[]> export(@RequestParam(defaultValue = "") String
+    // q) {
+    // try {
+    // List<DocketDto> dockets = docketService.export(q);
 
-            // Construction du CSV
-            StringBuilder csv = new StringBuilder();
-            csv.append(
-                    "ID,Numéro Docket,Expéditeur,Destinataire,De,Vers,Vol,Transporteur,Nb Colis,Poids,Statut,Date Création\n");
+    // Construction du CSV
+    // StringBuilder csv = new StringBuilder();
+    // csv.append(
+    // "ID,Numéro Docket,Expéditeur,Destinataire,De,Vers,Vol,Transporteur,Nb
+    // Colis,Poids,Statut,Date Création\n");
 
-            for (DocketDto docket : dockets) {
-                csv.append(String.format("%d,%s,%s,%s,%s,%s,%s,%s,%d,%.2f,%s,%s\n",
-                        docket.getId(),
-                        csvEscape(docket.getDocketNumber()),
-                        csvEscape(docket.getSender()),
-                        csvEscape(docket.getReceiver()),
-                        csvEscape(docket.getFromLocation()),
-                        csvEscape(docket.getToLocation()),
-                        // csvEscape(docket.getFlight() != null ? docket.getFlight() : ""), // Added
-                        // null check
-                        // csvEscape(docket.getCarrier() != null ? docket.getCarrier() : ""), // Added
-                        // null check
-                        docket.getPackageCount(),
-                        docket.getWeight(),
-                        csvEscape(docket.getStatus()),
-                        docket.getCreatedAt() != null ? docket.getCreatedAt().toString() : ""));
-            }
+    // for (DocketDto docket : dockets) {
+    // csv.append(String.format("%d,%s,%s,%s,%s,%s,%s,%s,%d,%.2f,%s,%s\n",
+    // docket.getId(),
+    // csvEscape(docket.getDocketNumber()),
+    // csvEscape(docket.getSender()),
+    // csvEscape(docket.getReceiver()),
+    // csvEscape(docket.getFromLocation()),
+    // csvEscape(docket.getToLocation()),
+    // csvEscape(docket.getFlight() != null ? docket.getFlight() : ""), // Added
+    // null check
+    // csvEscape(docket.getCarrier() != null ? docket.getCarrier() : ""), // Added
+    // null check
+    // docket.getPackageCount(),
+    // docket.getWeight(),
+    // csvEscape(docket.getStatus()),
+    // docket.getCreatedAt() != null ? docket.getCreatedAt().toString() : ""));
+    // }
 
-            byte[] csvBytes = csv.toString().getBytes("UTF-8");
+    // byte[] csvBytes = csv.toString().getBytes("UTF-8");
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
-            headers.setContentDispositionFormData("attachment", "dockets_export.csv");
+    // HttpHeaders headers = new HttpHeaders();
+    // headers.setContentType(MediaType.APPLICATION_OCTET_STREAM);
+    // headers.setContentDispositionFormData("attachment", "dockets_export.csv");
 
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .body(csvBytes);
+    // return ResponseEntity.ok()
+    // .headers(headers)
+    // .body(csvBytes);
 
-        } catch (Exception e) {
-            log.error("Erreur lors de l'export", e);
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
-        }
-    }
+    // } catch (Exception e) {
+    // log.error("Erreur lors de l'export", e);
+    // return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(null);
+    // }
+    // }
 
     @Operation(summary = "Obtenir l'historique des statuts", description = "Récupère l'historique des statuts d'un docket")
     @GetMapping("/{id}/status-history")
@@ -222,51 +205,6 @@ public class DocketApiController {
                     .body(com.example.docket_medaf.Dto.ApiResponse.error("Docket non trouvé"));
         }
     }
-
-    // @Operation(summary = "Obtenir les documents d'un type", description =
-    // "Récupère les documents d'un type spécifique pour un docket")
-    // @GetMapping("/{id}/documents/{type}")
-    // public ResponseEntity<com.example.docket_medaf.Dto.ApiResponse<List<?>>>
-    // getDocumentsByType(@PathVariable Long id,
-    // @PathVariable String type) {
-    // try {
-    // List<?> documents = docketService.findDocsByDocketAndType(id,
-    // type.toUpperCase());
-    // return ResponseEntity
-    // .ok(com.example.docket_medaf.Dto.ApiResponse.success("Documents récupérés",
-    // documents));
-    // } catch (Exception e) {
-    // log.error("Erreur lors de la récupération des documents {} pour le docket
-    // {}", type, id, e);
-    // return ResponseEntity.status(HttpStatus.NOT_FOUND)
-    // .body(com.example.docket_medaf.Dto.ApiResponse.error("Docket non trouvé"));
-    // }
-    // }
-
-    // @Operation(summary = "Statistiques des dockets", description = "Récupère des
-    // statistiques sur les dockets")
-    // @GetMapping("/stats")
-    // public ResponseEntity<com.example.docket_medaf.Dto.ApiResponse<Map<String,
-    // Object>>> getStats() {
-    // try {
-    // TODO: Implémenter les vraies statistiques
-    // Map<String, Object> stats = new HashMap<>();
-    // stats.put("totalDockets", 100);
-    // stats.put("shippedDockets", 45);
-    // stats.put("deliveredDockets", 35);
-    // stats.put("pendingDockets", 20);
-    // stats.put("averageWeight", 15.5);
-
-    // return ResponseEntity
-    // .ok(com.example.docket_medaf.Dto.ApiResponse.success("Statistiques
-    // récupérées", stats));
-    // } catch (Exception e) {
-    // log.error("Erreur lors de la récupération des statistiques", e);
-    // return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-    // .body(com.example.docket_medaf.Dto.ApiResponse
-    // .error("Erreur lors de la récupération des statistiques"));
-    // }
-    // }
 
     @Operation(summary = "Recherche avancée", description = "Recherche avancée avec filtres complexes")
     @PostMapping("/search")
@@ -350,26 +288,25 @@ public class DocketApiController {
     }
 
     @GetMapping("/{id}")
-    public String show(@PathVariable Long id, Model model) {
+    @ResponseBody
+    public Map<String, Object> show(@PathVariable Long id) {
+        Map<String, Object> response = new HashMap<>();
         try {
             DocketDto docket = docketService.get(id);
             List<?> statusHistory = docketService.findStatusByDocket(id);
             List<?> ltaDocuments = docketService.findDocsByDocketAndType(id, "LTA");
             List<?> podDocuments = docketService.findDocsByDocketAndType(id, "POD");
 
-            model.addAttribute("docket", docket);
-            model.addAttribute("statuses", statusHistory);
-            model.addAttribute("documentsLTA", ltaDocuments);
-            model.addAttribute("documentsPOD", podDocuments);
-            model.addAttribute("pageTitle", "Dossier " + docket.getDocketNumber());
+            response.put("docket", docket);
+            response.put("statuses", statusHistory);
+            response.put("documentsLTA", ltaDocuments);
+            response.put("documentsPOD", podDocuments);
 
-            // view = templates/dockets/detail.html
-            return "dockets/detail";
-
+            return response;
         } catch (Exception e) {
-            log.error("Docket {} introuvable", id, e);
-            model.addAttribute("error", "Docket non trouvé");
-            return "error";
+            response.put("error", "Docket non trouvé");
+            return response;
         }
     }
+
 }

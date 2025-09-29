@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Import Dockets Excel - Système de Gestion Intelligent</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        .bg-pattern {
+            background-image: radial-gradient(circle at 1px 1px, rgba(0, 0, 0, 0.05) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+
+        .dropzone-active {
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            transform: scale(1.02);
+        }
+
+        .file-item {
+            transition: all 0.3s ease;
+            border-left: 4px solid #10b981;
+        }
+
+        .file-item.processing {
+            border-left-color: #f59e0b;
+            background-color: #fef3c7;
+        }
+
+        .file-item.completed {
+            border-left-color: #10b981;
+            background-color: #d1fae5;
+        }
+
+        .file-item.error {
+            border-left-color: #ef4444;
+            background-color: #fee2e2;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-gray-50 bg-pattern">
+    <div class="container mx-auto px-4 py-8 max-w-7xl">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-900 mb-2">🚀 Multi-Import Intelligent</h1>
+            <p class="text-gray-600 text-lg">Uploadez plusieurs fichiers Excel - Logique Anti-Redondance + Smart Update
+            </p>
+        </header>
+
+        <!-- Strategy Selection -->
+        <div class="bg-white rounded-2xl shadow-lg border overflow-hidden mb-8">
+            <div class="p-6 border-b bg-blue-50">
+                <h2 class="text-xl font-semibold text-blue-900 mb-4">🎯 Stratégie d'Import</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="border border-blue-200 rounded-lg p-4 bg-white">
+                        <input type="radio" id="smart-update" name="import-strategy" value="smart-update" checked
+                            class="mb-2">
+                        <label for="smart-update" class="block font-semibold text-blue-800">Smart Update</label>
+                        <p class="text-sm text-blue-600">Complète seulement les données manquantes</p>
+                    </div>
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <input type="radio" id="skip-existing" name="import-strategy" value="skip-existing"
+                            class="mb-2">
+                        <label for="skip-existing" class="block font-semibold text-gray-800">Skip Existants</label>
+                        <p class="text-sm text-gray-600">Ignore complètement les dockets existants</p>
+                    </div>
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <input type="radio" id="overwrite" name="import-strategy" value="overwrite" class="mb-2">
+                        <label for="overwrite" class="block font-semibold text-gray-800">Overwrite</label>
+                        <p class="text-sm text-gray-600">Remplace toutes les données existantes</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Global Status Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="bg-white rounded-xl shadow-sm border p-6">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Créés</h3>
+                        <p id="total-created" class="text-3xl font-bold text-green-600">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border p-6">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Mis à jour</h3>
+                        <p id="total-updated" class="text-3xl font-bold text-blue-600">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border p-6">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.728-.833-2.598 0L3.216 16.5C2.447 18.167 3.407 20 4.946 20z" />
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Ignorés</h3>
+                        <p id="total-skipped" class="text-3xl font-bold text-yellow-600">0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border p-6">
+                <div class="flex items-center">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                        </svg>
+                    </div>
+                    <div class="ml-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Fichiers</h3>
+                        <p id="total-files" class="text-3xl font-bold text-purple-600">0</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Upload Card -->
+        <div class="bg-white rounded-2xl shadow-lg border overflow-hidden">
+            <!-- Configuration -->
+            <div class="p-6 border-b bg-gray-50">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold text-gray-900">Configuration</h2>
+                    <button id="clear-all-btn"
+                        class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">
+                        🗑️ Vider tout
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Endpoint API</label>
+                        <input id="endpoint" type="text"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            value="http://localhost:8082/api/dockets/import">
+                    </div>
+                    <div class="flex items-end">
+                        <button id="ping-btn"
+                            class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors mr-3">
+                            Tester Connexion
+                        </button>
+                        <span id="ping-status" class="text-sm"></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Multi-Upload Zone -->
+            <div class="p-6">
+                <div id="multi-dropzone"
+                    class="border-2 border-dashed border-gray-300 rounded-xl p-8 text-center cursor-pointer transition-all duration-300 hover:border-blue-400 hover:bg-blue-50">
+                    <input id="multi-file-input" type="file" accept=".xlsx,.xls" multiple class="hidden">
+                    <div class="space-y-3">
+                        <div class="mx-auto w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center">
+                            <svg class="w-8 h-8 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-xl font-semibold text-gray-700">📚 Glissez vos fichiers Excel ici</p>
+                            <p class="text-gray-500">ou cliquez pour sélectionner plusieurs fichiers</p>
+                        </div>
+                        <p class="text-sm text-gray-400">Support .xlsx et .xls - Max 50MB par fichier</p>
+                    </div>
+                </div>
+
+                <!-- Files List -->
+                <div id="files-list" class="mt-6 space-y-4"></div>
+
+                <!-- Global Actions -->
+                <div class="flex items-center justify-between mt-8">
+                    <div class="flex space-x-3">
+                        <button id="upload-all-btn" disabled
+                            class="px-8 py-3 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
+                            🚀 Importer tous les fichiers
+                        </button>
+                        <button id="sample-btn"
+                            class="px-6 py-3 bg-gray-600 text-white rounded-lg font-semibold hover:bg-gray-700 transition-all">
+                            📥 Télécharger Exemple CSV
+                        </button>
+                    </div>
+                    <div id="global-status" class="text-sm font-medium"></div>
+                </div>
+
+                <!-- Global Progress -->
+                <div id="global-progress" class="hidden mt-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-medium text-gray-700">Progression globale</span>
+                        <span id="global-progress-text" class="text-sm text-gray-600">0/0</span>
+                    </div>
+                    <div class="bg-gray-200 rounded-full h-4 overflow-hidden">
+                        <div id="global-progress-bar" class="bg-blue-600 h-4 progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Global Results -->
+        <div id="global-results" class="hidden mt-8">
+            <div class="bg-white rounded-2xl shadow-lg border overflow-hidden">
+                <div class="p-6 border-b bg-green-50">
+                    <h2 class="text-xl font-semibold text-green-800">📊 Résultats Globaux</h2>
+                    <p id="global-summary" class="text-green-700 mt-1"></p>
+                </div>
+                <div class="p-6">
+                    <div id="detailed-results" class="space-y-4"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let selectedFiles = [];
+        let uploadResults = [];
+
+        // Éléments DOM
+        const elements = {
+            multiDropzone: document.getElementById('multi-dropzone'),
+            multiFileInput: document.getElementById('multi-file-input'),
+            filesList: document.getElementById('files-list'),
+            uploadAllBtn: document.getElementById('upload-all-btn'),
+            clearAllBtn: document.getElementById('clear-all-btn'),
+            endpoint: document.getElementById('endpoint'),
+            pingBtn: document.getElementById('ping-btn'),
+            pingStatus: document.getElementById('ping-status'),
+            globalStatus: document.getElementById('global-status'),
+            globalProgress: document.getElementById('global-progress'),
+            globalProgressBar: document.getElementById('global-progress-bar'),
+            globalProgressText: document.getElementById('global-progress-text'),
+            globalResults: document.getElementById('global-results'),
+            globalSummary: document.getElementById('global-summary'),
+            detailedResults: document.getElementById('detailed-results'),
+            totalCreated: document.getElementById('total-created'),
+            totalUpdated: document.getElementById('total-updated'),
+            totalSkipped: document.getElementById('total-skipped'),
+            totalFiles: document.getElementById('total-files'),
+            sampleBtn: document.getElementById('sample-btn')
+        };
+
+        // Utilitaires
+        function formatBytes(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function showGlobalStatus(message, type = 'info') {
+            elements.globalStatus.textContent = message;
+            elements.globalStatus.className = `text-sm font-medium ${type === 'error' ? 'text-red-600' :
+                    type === 'success' ? 'text-green-600' :
+                        'text-blue-600'
+                }`;
+        }
+
+        function getImportStrategy() {
+            const selected = document.querySelector('input[name="import-strategy"]:checked');
+            return selected ? selected.value : 'smart-update';
+        }
+
+        // Gestion des fichiers multiples
+        function handleFiles(fileList) {
+            Array.from(fileList).forEach(file => {
+                if (!file.name.toLowerCase().endsWith('.xlsx') && !file.name.toLowerCase().endsWith('.xls')) {
+                    showGlobalStatus('Seuls les fichiers Excel (.xlsx, .xls) sont supportés', 'error');
+                    return;
+                }
+
+                if (file.size > 50 * 1024 * 1024) {
+                    showGlobalStatus(`Fichier ${file.name} trop volumineux (max 50MB)`, 'error');
+                    return;
+                }
+
+                // Vérifier si le fichier n'est pas déjà ajouté
+                if (selectedFiles.some(f => f.name === file.name && f.size === file.size)) {
+                    showGlobalStatus(`Fichier ${file.name} déjà ajouté`, 'error');
+                    return;
+                }
+
+                const fileObj = {
+                    file: file,
+                    id: Date.now() + Math.random(),
+                    name: file.name,
+                    size: file.size,
+                    status: 'pending', // pending, processing, completed, error
+                    result: null,
+                    error: null
+                };
+
+                selectedFiles.push(fileObj);
+                addFileToList(fileObj);
+                updateFileCounter();
+                elements.uploadAllBtn.disabled = false;
+            });
+        }
+
+        function addFileToList(fileObj) {
+            const fileDiv = document.createElement('div');
+            fileDiv.className = 'file-item bg-gray-50 border border-gray-200 rounded-xl p-4';
+            fileDiv.id = `file-${fileObj.id}`;
+
+            fileDiv.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-900">${fileObj.name}</p>
+                            <p class="text-sm text-gray-500">${formatBytes(fileObj.size)}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="file-status">
+                            <span class="px-3 py-1 text-xs font-medium bg-gray-100 text-gray-700 rounded-full">En attente</span>
+                        </div>
+                        <button class="remove-file-btn px-3 py-1 text-sm bg-red-100 text-red-700 rounded-lg hover:bg-red-200" data-file-id="${fileObj.id}">
+                            Supprimer
+                        </button>
+                    </div>
+                </div>
+                <div class="file-progress hidden mt-3">
+                    <div class="bg-gray-200 rounded-full h-2">
+                        <div class="progress-bar bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="file-result hidden mt-3 p-3 bg-gray-100 rounded-lg">
+                    <div class="result-content text-sm"></div>
+                </div>
+            `;
+
+            elements.filesList.appendChild(fileDiv);
+
+            // Ajouter l'event listener pour supprimer
+            fileDiv.querySelector('.remove-file-btn').addEventListener('click', () => {
+                removeFile(fileObj.id);
+            });
+        }
+
+        function removeFile(fileId) {
+            selectedFiles = selectedFiles.filter(f => f.id !== fileId);
+            const fileDiv = document.getElementById(`file-${fileId}`);
+            if (fileDiv) {
+                fileDiv.remove();
+            }
+            updateFileCounter();
+            if (selectedFiles.length === 0) {
+                elements.uploadAllBtn.disabled = true;
+            }
+        }
+
+        function updateFileCounter() {
+            elements.totalFiles.textContent = selectedFiles.length;
+        }
+
+        function updateFileStatus(fileId, status, result = null, error = null) {
+            const fileObj = selectedFiles.find(f => f.id === fileId);
+            if (fileObj) {
+                fileObj.status = status;
+                fileObj.result = result;
+                fileObj.error = error;
+            }
+
+            const fileDiv = document.getElementById(`file-${fileId}`);
+            if (!fileDiv) return;
+
+            const statusElement = fileDiv.querySelector('.file-status span');
+            const progressDiv = fileDiv.querySelector('.file-progress');
+            const resultDiv = fileDiv.querySelector('.file-result');
+            const resultContent = fileDiv.querySelector('.result-content');
+
+            // Mettre à jour la classe CSS du conteneur
+            fileDiv.className = `file-item bg-gray-50 border border-gray-200 rounded-xl p-4 ${status}`;
+
+            switch (status) {
+                case 'processing':
+                    statusElement.textContent = 'Traitement...';
+                    statusElement.className = 'px-3 py-1 text-xs font-medium bg-yellow-100 text-yellow-700 rounded-full';
+                    progressDiv.classList.remove('hidden');
+                    resultDiv.classList.add('hidden');
+                    break;
+
+                case 'completed':
+                    statusElement.textContent = 'Terminé';
+                    statusElement.className = 'px-3 py-1 text-xs font-medium bg-green-100 text-green-700 rounded-full';
+                    progressDiv.classList.add('hidden');
+                    if (result) {
+                        resultDiv.classList.remove('hidden');
+                        resultContent.innerHTML = `
+                            <div class="grid grid-cols-3 gap-4 text-center">
+                                <div>
+                                    <div class="text-lg font-bold text-green-600">${result.created || 0}</div>
+                                    <div class="text-xs text-gray-600">Créés</div>
+                                </div>
+                                <div>
+                                    <div class="text-lg font-bold text-blue-600">${result.updated || 0}</div>
+                                    <div class="text-xs text-gray-600">Mis à jour</div>
+                                </div>
+                                <div>
+                                    <div class="text-lg font-bold text-yellow-600">${result.skipped || 0}</div>
+                                    <div class="text-xs text-gray-600">Ignorés</div>
+                                </div>
+                            </div>
+                            ${result.message ? `<div class="mt-2 text-xs text-gray-700">${result.message}</div>` : ''}
+                        `;
+                    }
+                    break;
+
+                case 'error':
+                    statusElement.textContent = 'Erreur';
+                    statusElement.className = 'px-3 py-1 text-xs font-medium bg-red-100 text-red-700 rounded-full';
+                    progressDiv.classList.add('hidden');
+                    if (error) {
+                        resultDiv.classList.remove('hidden');
+                        resultContent.innerHTML = `<div class="text-red-700">${error}</div>`;
+                    }
+                    break;
+            }
+        }
+
+        // Upload de tous les fichiers
+        async function uploadAllFiles() {
+            if (selectedFiles.length === 0) return;
+
+            const endpoint = elements.endpoint.value.trim();
+            if (!endpoint) {
+                showGlobalStatus('Veuillez saisir l\'endpoint API', 'error');
+                return;
+            }
+
+            elements.uploadAllBtn.disabled = true;
+            elements.globalProgress.classList.remove('hidden');
+            elements.globalResults.classList.add('hidden');
+            uploadResults = [];
+
+            let totalCreated = 0, totalUpdated = 0, totalSkipped = 0;
+            let completedFiles = 0;
+
+            showGlobalStatus('Import en cours...', 'info');
+
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const fileObj = selectedFiles[i];
+                updateFileStatus(fileObj.id, 'processing');
+
+                // Mettre à jour la progression globale
+                elements.globalProgressText.textContent = `${i}/${selectedFiles.length}`;
+                elements.globalProgressBar.style.width = `${(i / selectedFiles.length) * 100}%`;
+
+                try {
+                    const formData = new FormData();
+                    formData.append('file', fileObj.file);
+                    formData.append('strategy', getImportStrategy());
+
+                    const response = await fetch(endpoint, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (response.ok) {
+                        updateFileStatus(fileObj.id, 'completed', result);
+                        totalCreated += result.created || 0;
+                        totalUpdated += result.updated || 0;
+                        totalSkipped += result.skipped || 0;
+                        uploadResults.push({ file: fileObj.name, result: result, success: true });
+                    } else {
+                        const errorMsg = result.error || result.message || 'Erreur inconnue';
+                        updateFileStatus(fileObj.id, 'error', null, errorMsg);
+                        uploadResults.push({ file: fileObj.name, error: errorMsg, success: false });
+                    }
+                } catch (error) {
+                    const errorMsg = 'Erreur réseau: ' + error.message;
+                    updateFileStatus(fileObj.id, 'error', null, errorMsg);
+                    uploadResults.push({ file: fileObj.name, error: errorMsg, success: false });
+                }
+
+                completedFiles++;
+            }
+
+            // Finaliser la progression
+            elements.globalProgressText.textContent = `${selectedFiles.length}/${selectedFiles.length}`;
+            elements.globalProgressBar.style.width = '100%';
+
+            // Mettre à jour les compteurs globaux
+            elements.totalCreated.textContent = totalCreated;
+            elements.totalUpdated.textContent = totalUpdated;
+            elements.totalSkipped.textContent = totalSkipped;
+
+            // Afficher les résultats globaux
+            showGlobalResults(totalCreated, totalUpdated, totalSkipped);
+
+            elements.uploadAllBtn.disabled = false;
+            showGlobalStatus('Import terminé!', 'success');
+        }
+
+        function showGlobalResults(created, updated, skipped) {
+            const successfulFiles = uploadResults.filter(r => r.success).length;
+            const errorFiles = uploadResults.filter(r => !r.success).length;
+
+            elements.globalSummary.textContent =
+                `${successfulFiles} fichiers traités avec succès, ${errorFiles} erreurs. ` +
+                `Total: ${created} créés, ${updated} mis à jour, ${skipped} ignorés`;
+
+            elements.detailedResults.innerHTML = '';
+
+            uploadResults.forEach(upload => {
+                const resultDiv = document.createElement('div');
+                resultDiv.className = `p-4 rounded-lg border ${upload.success ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`;
+
+                if (upload.success) {
+                    resultDiv.innerHTML = `
+                        <h4 class="font-semibold text-green-800">${upload.file}</h4>
+                        <div class="mt-2 grid grid-cols-3 gap-4 text-sm">
+                            <div>Créés: <span class="font-bold">${upload.result.created || 0}</span></div>
+                            <div>Mis à jour: <span class="font-bold">${upload.result.updated || 0}</span></div>
+                            <div>Ignorés: <span class="font-bold">${upload.result.skipped || 0}</span></div>
+                        </div>
+                        ${upload.result.message ? `<p class="mt-2 text-xs text-green-700">${upload.result.message}</p>` : ''}
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <h4 class="font-semibold text-red-800">${upload.file}</h4>
+                        <p class="mt-2 text-sm text-red-700">${upload.error}</p>
+                    `;
+                }
+
+                elements.detailedResults.appendChild(resultDiv);
+            });
+
+            elements.globalResults.classList.remove('hidden');
+        }
+
+        // Test de connexion
+        async function testConnection() {
+            const endpoint = elements.endpoint.value.trim();
+            if (!endpoint) {
+                elements.pingStatus.textContent = 'Veuillez saisir l\'endpoint';
+                elements.pingStatus.className = 'text-red-600';
+                return;
+            }
+
+            elements.pingStatus.textContent = 'Test en cours...';
+            elements.pingStatus.className = 'text-yellow-600';
+
+            try {
+                const response = await fetch(endpoint.replace('/import', '/import/ping'));
+                if (response.ok) {
+                    elements.pingStatus.textContent = '✅ Connexion OK';
+                    elements.pingStatus.className = 'text-green-600';
+                } else {
+                    elements.pingStatus.textContent = `❌ Erreur ${response.status}`;
+                    elements.pingStatus.className = 'text-red-600';
+                }
+            } catch (e) {
+                elements.pingStatus.textContent = '❌ Inaccessible';
+                elements.pingStatus.className = 'text-red-600';
+            }
+        }
+
+        // Télécharger exemple CSV
+        function downloadSample() {
+            const csv = [
+                ['Docket N', 'Date', 'Date Arrived', 'Date Transfered', 'Cleared', 'Delivered', 'Sender', 'Flight', 'Carrier', 'N of Package', 'Weight'],
+                ['DKT-001', '15/01/2025 10:30', '16/01/2025 14:20', '16/01/2025 16:45', '17/01/2025 09:15', '', 'ACME Corporation', 'AT123', 'RAM', '5', '25.8'],
+                ['DKT-002', '15/01/2025 11:15', '16/01/2025 15:30', '', '', '', 'Global Express Ltd', 'AF456', 'AF', '2', '12.3'],
+                ['DKT-003', '16/01/2025 08:45', '', '', '', '', 'TechShip Inc', 'BA789', 'BA', '8', '45.7']
+            ].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'exemple_multi_dockets.csv';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        // Event Listeners
+        elements.multiDropzone.addEventListener('click', () => elements.multiFileInput.click());
+
+        elements.multiDropzone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            elements.multiDropzone.classList.add('dropzone-active', 'border-blue-500', 'bg-blue-100');
+        });
+
+        elements.multiDropzone.addEventListener('dragleave', () => {
+            elements.multiDropzone.classList.remove('dropzone-active', 'border-blue-500', 'bg-blue-100');
+        });
+
+        elements.multiDropzone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            elements.multiDropzone.classList.remove('dropzone-active', 'border-blue-500', 'bg-blue-100');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) handleFiles(files);
+        });
+
+        elements.multiFileInput.addEventListener('change', (e) => {
+            const files = e.target.files;
+            if (files.length > 0) handleFiles(files);
+        });
+
+        elements.uploadAllBtn.addEventListener('click', uploadAllFiles);
+
+        elements.clearAllBtn.addEventListener('click', () => {
+            selectedFiles = [];
+            elements.filesList.innerHTML = '';
+            elements.multiFileInput.value = '';
+            elements.uploadAllBtn.disabled = true;
+            elements.globalProgress.classList.add('hidden');
+            elements.globalResults.classList.add('hidden');
+            updateFileCounter();
+            showGlobalStatus('');
+            // Reset counters
+            elements.totalCreated.textContent = '0';
+            elements.totalUpdated.textContent = '0';
+            elements.totalSkipped.textContent = '0';
+        });
+
+        elements.pingBtn.addEventListener('click', testConnection);
+        elements.sampleBtn.addEventListener('click', downloadSample);
+
+        // Test initial de connexion
+        window.addEventListener('load', () => {
+            setTimeout(testConnection, 1000);
+        });
+    </script>
+</body>
+
+</html>

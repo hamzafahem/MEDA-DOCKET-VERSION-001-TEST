@@ -25,14 +25,15 @@ public class Docket {
     private String docketNumber;
 
     private String sender;
+    @Column(name = "received", columnDefinition = "text")
     private String receiver;
     private String fromLocation;
     private String toLocation;
     private String flight;
     private String carrier;
 
-    private int packageCount;
-    private double weight;
+    private Integer packageCount;
+    private Double weight;
 
     private String status; // shipped, delivered…
 
@@ -45,14 +46,26 @@ public class Docket {
     private LocalDateTime updatedAt;
 
     @OneToMany(mappedBy = "docket", cascade = CascadeType.ALL)
-    @JsonManagedReference // Déjà présent - OK
+    // @JsonManagedReference // Déjà présent - OK
+    @JsonManagedReference("docket-statuses")
     private List<Status> statusHistory;
 
     @OneToMany(mappedBy = "docket", cascade = CascadeType.ALL)
-    @JsonManagedReference
+    // @JsonManagedReference
+    @JsonManagedReference("docket-documents")
     private List<Document> documents;
 
     @OneToMany(mappedBy = "docket", cascade = CascadeType.ALL)
-    @JsonManagedReference
+    // @JsonManagedReference
+    @JsonManagedReference("docket-historiques")
     private List<Historique> historiques;
+
+    public void setPackageCount(Integer v) {
+        this.packageCount = v;
+    }
+
+    public void setWeight(Double v) {
+        this.weight = v;
+    }
+
 }

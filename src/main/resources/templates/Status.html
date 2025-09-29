@@ -1,0 +1,1570 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Statuts - MedAfrica Logistics</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .glass {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .status-timeline {
+            position: relative;
+        }
+
+        .status-timeline::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, #3b82f6, #10b981);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-left: 50px;
+            margin-bottom: 2rem;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -35px;
+            top: 10px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 3px solid #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-validated {
+            background: #10b981;
+        }
+
+        .status-pending {
+            background: #f59e0b;
+        }
+
+        .status-manual {
+            background: #3b82f6;
+        }
+
+        .status-auto {
+            background: #8b5cf6;
+        }
+
+        .date-input-enhanced {
+            transition: all 0.3s ease;
+            background: linear-gradient(45deg, #f8fafc, #e2e8f0);
+        }
+
+        .date-input-enhanced:focus {
+            background: linear-gradient(45deg, #fff, #f1f5f9);
+            transform: scale(1.02);
+            box-shadow: 0 8px 25px rgba(59, 130, 246, 0.15);
+        }
+
+        .logic-indicator {
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        .smart-planning-panel {
+            background: linear-gradient(135deg, #667eea20, #764ba220);
+            border: 2px dashed #667eea;
+        }
+
+        /* Animations pour les popups */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px) scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .popup-content {
+            animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .status-card {
+            transition: all 0.3s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .status-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-card.validated {
+            border-left-color: #10b981;
+            background: linear-gradient(to right, #f0fdf4, #ffffff);
+        }
+
+        .status-card.pending {
+            border-left-color: #f59e0b;
+            background: linear-gradient(to right, #fffbeb, #ffffff);
+        }
+    </style>
+</head>
+
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg shadow-xl">
+        <div class="max-w-7xl mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                    <div class="w-12 h-12 bg-white rounded-xl grid place-items-center">
+                        <i class="fas fa-route text-2xl text-orange-500"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold text-white">Gestion des Statuts</h1>
+                        <p class="text-orange-100 text-sm">Planification intelligente des timelines</p>
+                    </div>
+                </div>
+                <button onclick="goBack()"
+                    class="px-4 py-2 bg-white/20 text-white rounded-lg hover:bg-white/30 transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>Retour
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto px-6 py-8">
+        <!-- Panel de recherche de dossier -->
+        <div class="glass rounded-2xl p-6 mb-8">
+            <div class="flex items-center gap-4">
+                <div class="flex-1 relative">
+                    <i class="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                    <input id="docket-search" type="text" placeholder="Rechercher par numéro de dossier..."
+                        class="w-full pl-12 pr-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-blue-500">
+                    <div id="search-suggestions"
+                        class="absolute top-full left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-50 hidden max-h-60 overflow-y-auto">
+                    </div>
+                </div>
+                <button onclick="searchDocket()"
+                    class="px-6 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-search mr-2"></i>Chercher
+                </button>
+            </div>
+        </div>
+
+        <!-- Zone principale de gestion -->
+        <div id="status-management-zone" class="hidden">
+            <!-- Informations du dossier -->
+            <div class="glass rounded-2xl p-6 mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-bold text-gray-900" id="docket-title">Dossier #XXX</h2>
+                    <div class="flex gap-3">
+                        <button onclick="generateSmartPlan()"
+                            class="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition-colors">
+                            <i class="fas fa-magic mr-2"></i>Planification Intelligente
+                        </button>
+                        <button onclick="resetAllDates()"
+                            class="px-4 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition-colors">
+                            <i class="fas fa-undo mr-2"></i>Reset
+                        </button>
+                        <button onclick="saveAllChanges()"
+                            class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                            <i class="fas fa-save mr-2"></i>Sauvegarder
+                        </button>
+                    </div>
+                </div>
+
+                <div id="docket-info-grid" class="grid grid-cols-1 md:grid-cols-4 gap-4"></div>
+            </div>
+
+            <!-- Panel de planification intelligente -->
+            <div id="smart-planning-panel" class="smart-planning-panel rounded-2xl p-6 mb-8 hidden">
+                <h3 class="text-lg font-bold text-gray-900 mb-4">
+                    <i class="fas fa-brain text-purple-600 mr-2"></i>Planification Intelligente
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-calendar-plus mr-1"></i>Date LTA (base de calcul)
+                        </label>
+                        <input type="datetime-local" id="lta-base-date"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">Toutes les autres dates seront calculées automatiquement
+                        </p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            <i class="fas fa-cogs mr-1"></i>Options avancées
+                        </label>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" id="avoid-weekends" checked class="mr-2">
+                                <span class="text-sm">Éviter les dimanches</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="checkbox" id="add-buffer" class="mr-2">
+                                <span class="text-sm">Ajouter marge de sécurité (+1 jour)</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex justify-between mt-6">
+                    <button onclick="hidePlanningPanel()"
+                        class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600">
+                        Annuler
+                    </button>
+                    <button onclick="applySmartPlanning()"
+                        class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                        <i class="fas fa-magic mr-2"></i>Appliquer la Planification
+                    </button>
+                </div>
+            </div>
+
+            <!-- Timeline des statuts -->
+            <div class="glass rounded-2xl p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-xl font-bold text-gray-900">
+                        <i class="fas fa-route text-blue-600 mr-2"></i>Timeline des Statuts
+                    </h3>
+                    <div class="flex items-center gap-4">
+                        <div class="text-sm text-gray-600">
+                            Progression: <span id="progress-percentage">0%</span>
+                        </div>
+                        <div class="w-32 h-3 bg-gray-200 rounded-full overflow-hidden">
+                            <div id="progress-bar"
+                                class="h-full bg-gradient-to-r from-blue-500 to-green-500 transition-all duration-700"
+                                style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="status-timeline" class="status-timeline">
+                    <!-- Les statuts seront injectés ici -->
+                </div>
+
+                <!-- Légende -->
+                <div class="mt-8 p-4 bg-gray-50 rounded-lg">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">Légende</h4>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 status-validated rounded-full"></div>
+                            <span>Validé</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 status-pending rounded-full"></div>
+                            <span>En attente</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 status-manual rounded-full"></div>
+                            <span>Saisie manuelle</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 status-auto rounded-full"></div>
+                            <span>Automatique</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Zone vide par défaut -->
+        <div id="empty-state" class="text-center py-16">
+            <div class="glass rounded-2xl p-12 max-w-md mx-auto">
+                <i class="fas fa-search text-6xl text-gray-300 mb-6"></i>
+                <h3 class="text-xl font-semibold text-gray-700 mb-3">Rechercher un dossier</h3>
+                <p class="text-gray-500 mb-6">Saisissez le numéro d'un dossier pour commencer la gestion des statuts</p>
+                <button onclick="focusSearch()"
+                    class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-search mr-2"></i>Commencer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 space-y-2"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black/30 backdrop-blur-sm z-40 hidden grid place-items-center">
+        <div class="glass rounded-2xl p-6 flex items-center gap-3">
+            <div class="animate-spin w-7 h-7 border-4 border-blue-500 border-t-transparent rounded-full"></div>
+            <span class="text-gray-700 font-medium">Chargement...</span>
+        </div>
+    </div>
+
+    <script>
+        // Configuration et état global
+        const API_BASE = '/docket/api/dockets';
+        let currentDocket = null;
+        let currentStatuses = [];
+        let hasUnsavedChanges = false;
+
+        // Séquence standard des statuts
+        const STATUS_SEQUENCE = [
+            'Shipped',
+            'Arrived to final destination',
+            'Transfer To WH',
+            'Cleared',
+            'Delivered'
+        ];
+
+        // Fonctions utilitaires
+        function showLoading() {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+
+        function toast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const div = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-green-600' :
+                type === 'error' ? 'bg-red-600' : 'bg-blue-600';
+
+            div.className = `glass rounded-lg px-4 py-3 text-white shadow-xl ${bgClass} transform transition-all duration-300`;
+            div.textContent = message;
+            container.appendChild(div);
+
+            setTimeout(() => {
+                div.style.opacity = '0';
+                div.style.transform = 'translateX(100%)';
+                setTimeout(() => container.removeChild(div), 300);
+            }, 3000);
+        }
+
+        function formatDateForInput(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            return date.toISOString().slice(0, 16);
+        }
+
+        function formatDisplayDate(dateString) {
+            if (!dateString) return 'Non définie';
+            return new Date(dateString).toLocaleString('fr-FR');
+        }
+
+        // Recherche et suggestions
+        let searchTimeout;
+        function setupSearch() {
+            const searchInput = document.getElementById('docket-search');
+            const suggestionsDiv = document.getElementById('search-suggestions');
+
+            searchInput.addEventListener('input', (e) => {
+                const term = e.target.value.trim();
+                clearTimeout(searchTimeout);
+
+                if (term.length >= 2) {
+                    searchTimeout = setTimeout(() => showSuggestions(term), 300);
+                } else {
+                    suggestionsDiv.classList.add('hidden');
+                }
+            });
+
+            searchInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    searchDocket();
+                }
+            });
+        }
+
+        async function showSuggestions(term) {
+            try {
+                const response = await fetch(`${API_BASE}/quick-search?term=${encodeURIComponent(term)}`);
+                const suggestions = await response.json();
+
+                const suggestionsDiv = document.getElementById('search-suggestions');
+
+                if (suggestions.data && suggestions.data.length > 0) {
+                    suggestionsDiv.innerHTML = suggestions.data.map(docket => `
+                        <div class="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0" 
+                             onclick="selectDocket('${docket.docketNumber}', ${docket.id})">
+                            <div class="font-medium text-gray-900">${docket.docketNumber}</div>
+                            <div class="text-sm text-gray-600">${docket.sender || 'N/A'} → ${docket.receiver || 'N/A'}</div>
+                        </div>
+                    `).join('');
+                    suggestionsDiv.classList.remove('hidden');
+                } else {
+                    suggestionsDiv.classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('Erreur suggestions:', error);
+            }
+        }
+
+        function selectDocket(docketNumber, docketId) {
+            document.getElementById('docket-search').value = docketNumber;
+            document.getElementById('search-suggestions').classList.add('hidden');
+            loadDocketForManagement(docketId);
+        }
+
+        async function searchDocket() {
+            const searchTerm = document.getElementById('docket-search').value.trim();
+            if (!searchTerm) {
+                toast('Veuillez saisir un numéro de dossier', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+                const response = await fetch(`${API_BASE}/search?q=${encodeURIComponent(searchTerm)}`);
+                const result = await response.json();
+
+                if (result.data && result.data.length > 0) {
+                    loadDocketForManagement(result.data[0].id);
+                } else {
+                    toast('Aucun dossier trouvé avec ce numéro', 'error');
+                }
+            } catch (error) {
+                console.error('Erreur recherche:', error);
+                toast('Erreur lors de la recherche', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Gestion du dossier
+        async function loadDocketForManagement(docketId) {
+            try {
+                showLoading();
+
+                // Charger le dossier
+                const docketResponse = await fetch(`/dockets/api/${docketId}`);
+                const docketData = await docketResponse.json();
+                currentDocket = docketData.data || docketData;
+
+                // Charger les statuts avec validation
+                const statusResponse = await fetch(`${API_BASE}/${docketId}/status-with-validation`);
+                const statusData = await statusResponse.json();
+                currentStatuses = statusData.data || statusData || [];
+
+                // Afficher l'interface
+                displayDocketManagement();
+
+            } catch (error) {
+                console.error('Erreur chargement dossier:', error);
+                toast('Erreur lors du chargement du dossier', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function displayDocketManagement() {
+            // Masquer l'état vide et afficher la zone de gestion
+            document.getElementById('empty-state').classList.add('hidden');
+            document.getElementById('status-management-zone').classList.remove('hidden');
+
+            // Mettre à jour le titre
+            document.getElementById('docket-title').textContent =
+                `Dossier ${currentDocket.docketNumber || currentDocket.id}`;
+
+            // Afficher les informations du dossier
+            displayDocketInfo();
+
+            // Créer la timeline
+            createStatusTimeline();
+
+            // Mettre à jour la progression
+            updateProgress();
+        }
+
+        function displayDocketInfo() {
+            const grid = document.getElementById('docket-info-grid');
+            grid.innerHTML = `
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <div class="text-xs text-gray-500">N° Dossier</div>
+                    <div class="font-bold text-lg text-blue-900">${currentDocket.docketNumber || '-'}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <div class="text-xs text-gray-500">Expéditeur</div>
+                    <div class="font-semibold text-green-900">${currentDocket.sender || '-'}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <div class="text-xs text-gray-500">Destinataire</div>
+                    <div class="font-semibold text-purple-900">${currentDocket.receiver || '-'}</div>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl p-4">
+                    <div class="text-xs text-gray-500">Statut Actuel</div>
+                    <div class="font-semibold text-orange-900">${getCurrentStatus()}</div>
+                </div>
+            `;
+        }
+
+        function createStatusTimeline() {
+            const timeline = document.getElementById('status-timeline');
+            timeline.innerHTML = '';
+
+            STATUS_SEQUENCE.forEach((statusName, index) => {
+                const statusData = currentStatuses.find(s => s.statusName === statusName) || {
+                    statusName: statusName,
+                    date: null,
+                    isValidated: false,
+                    statusType: 'MANUAL'
+                };
+
+                const timelineItem = createTimelineItem(statusData, index);
+                timeline.appendChild(timelineItem);
+            });
+        }
+
+        function createTimelineItem(statusData, index) {
+            const isValidated = statusData.isValidated;
+            const div = document.createElement('div');
+            div.className = `timeline-item status-card ${isValidated ? 'validated' : 'pending'}`;
+
+            const dotClass = isValidated ? 'status-validated' : 'status-pending';
+            const inputValue = statusData.date ? formatDateForInput(statusData.date) : '';
+
+            div.innerHTML = `
+                <div class="timeline-dot ${dotClass}"></div>
+                <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-semibold text-gray-900">${statusData.statusName}</h4>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs px-2 py-1 rounded-full ${isValidated ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}">
+                                ${isValidated ? 'Validé' : 'En attente'}
+                            </span>
+                            <span class="text-xs px-2 py-1 rounded-full ${statusData.statusType === 'MANUAL' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}">
+                                ${statusData.statusType === 'MANUAL' ? 'Manuel' :
+                    statusData.statusType === 'AUTO_CALCULATED' ? 'Auto-calculé' : 'Auto'}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 relative">
+                            <input 
+                                type="datetime-local" 
+                                value="${inputValue}"
+                                class="date-input-enhanced w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                data-status="${statusData.statusName}"
+                                ${isValidated ? 'readonly' : ''}
+                                onchange="onDateChange('${statusData.statusName}', this.value)"
+                            >
+                            <div class="logic-indicator">
+                                <i class="fas fa-brain text-purple-500" title="Logique automatique disponible"></i>
+                            </div>
+                        </div>
+                        ${!isValidated && ['Shipped', 'Delivered'].includes(statusData.statusName) ? `
+                            <button 
+                                onclick="previewStatusUpdate('${statusData.statusName}')" 
+                                class="px-3 py-2 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
+                                title="Prévisualiser les changements"
+                            >
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        ` : ''}
+                        <button 
+                            onclick="validateStatus('${statusData.statusName}')" 
+                            class="px-4 py-2 rounded-lg font-medium transition-colors ${isValidated ?
+                    'bg-gray-300 text-gray-500 cursor-not-allowed' :
+                    'bg-green-600 text-white hover:bg-green-700'}"
+                            ${isValidated ? 'disabled' : ''}
+                        >
+                            ${isValidated ? 'VALIDÉ' : 'VALIDER'}
+                        </button>
+                    </div>
+
+                    <div class="text-xs text-gray-500 mt-2">
+                        ${statusData.date ? 'Date: ' + formatDisplayDate(statusData.date) : 'Aucune date définie'}
+                        ${isValidated ? ' • Validé par ' + (statusData.validatedBy || 'Système') : ''}
+                        ${statusData.statusType === 'AUTO_CALCULATED' ? ' • Calculé automatiquement' : ''}
+                    </div>
+                </div>
+            `;
+
+            return div;
+            div.innerHTML = `
+                <div class="timeline-dot ${dotClass}"></div>
+                <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-semibold text-gray-900">${statusData.statusName}</h4>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs px-2 py-1 rounded-full ${isValidated ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}">
+                                ${isValidated ? 'Validé' : 'En attente'}
+                            </span>
+                            <span class="text-xs px-2 py-1 rounded-full ${statusData.statusType === 'MANUAL' ? 'bg-blue-100 text-blue-700' : 'bg-purple-100 text-purple-700'}">
+                                ${statusData.statusType === 'MANUAL' ? 'Manuel' : 'Auto'}
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center gap-3">
+                        <div class="flex-1 relative">
+                            <input 
+                                type="datetime-local" 
+                                value="${inputValue}"
+                                class="date-input-enhanced w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                                data-status="${statusData.statusName}"
+                                ${isValidated ? 'readonly' : ''}
+                                onchange="onDateChange('${statusData.statusName}', this.value)"
+                            >
+                            <div class="logic-indicator">
+                                <i class="fas fa-brain text-purple-500" title="Logique automatique disponible"></i>
+                            </div>
+                        </div>
+                        ${!isValidated && ['Shipped', 'Delivered'].includes(statusData.statusName) ? `
+                            <button 
+                                onclick="previewStatusUpdate('${statusData.statusName}')" 
+                                class="px-3 py-2 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
+                                title="Prévisualiser les changements"
+                            >
+                                <i class="fas fa-eye"></i>
+                            </button>
+                        ` : ''}
+                        <button 
+                            onclick="validateStatus('${statusData.statusName}')" 
+                            class="px-4 py-2 rounded-lg font-medium transition-colors ${isValidated ?
+                    'bg-gray-300 text-gray-500 cursor-not-allowed' :
+                    'bg-green-600 text-white hover:bg-green-700'}"
+                            ${isValidated ? 'disabled' : ''}
+                        >
+                            ${isValidated ? 'VALIDÉ' : 'VALIDER'}
+                        </button>
+                    </div>
+
+                    <div class="text-xs text-gray-500 mt-2">
+                        ${statusData.date ? 'Date: ' + formatDisplayDate(statusData.date) : 'Aucune date définie'}
+                        ${isValidated ? ' • Validé par ' + (statusData.validatedBy || 'Système') : ''}
+                    </div>
+                </div>
+            `;
+
+            return div;
+        }
+
+        async function onDateChange(statusName, newValue) {
+            hasUnsavedChanges = true;
+
+            // Trouver et mettre à jour le statut
+            let status = currentStatuses.find(s => s.statusName === statusName);
+            if (!status) {
+                status = {
+                    statusName: statusName,
+                    date: null,
+                    isValidated: false,
+                    statusType: 'MANUAL'
+                };
+                currentStatuses.push(status);
+            }
+
+            const oldDate = status.date;
+            const newDate = newValue ? new Date(newValue).toISOString() : null;
+
+            // Si c'est un changement significatif, afficher la popup de confirmation
+            if (oldDate && newDate && oldDate !== newDate) {
+                const confirmed = await showChangeConfirmationPopup(statusName, oldDate, newDate);
+                if (!confirmed) {
+                    // Restaurer l'ancienne valeur dans l'input
+                    const input = document.querySelector(`input[data-status="${statusName}"]`);
+                    if (input) {
+                        input.value = formatDateForInput(oldDate);
+                    }
+                    return;
+                }
+            }
+
+            status.date = newDate;
+
+            // Si c'est SHIPPED, proposer de recalculer automatiquement les autres
+            if (statusName === 'Shipped' && newDate) {
+                const shouldRecalculate = await showRecalculationPopup(statusName, newDate);
+                if (shouldRecalculate) {
+                    await recalculateFromShippedDate(newDate);
+                }
+            }
+
+            toast(`Date modifiée pour ${statusName}`, 'info');
+        }
+
+        // Popup de confirmation de changement
+        function showChangeConfirmationPopup(statusName, oldDate, newDate) {
+            return new Promise((resolve) => {
+                const modal = createPopupModal();
+
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 max-w-md mx-auto shadow-2xl">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-exclamation-triangle text-orange-600 text-xl"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-900">Confirmation de modification</h3>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <p class="text-gray-700 mb-3">Vous êtes sur le point de modifier le statut :</p>
+                            <div class="bg-gray-50 rounded-lg p-3 space-y-2">
+                                <div><strong>Statut :</strong> ${statusName}</div>
+                                <div><strong>Ancienne date :</strong> <span class="text-red-600">${formatDisplayDate(oldDate)}</span></div>
+                                <div><strong>Nouvelle date :</strong> <span class="text-green-600">${formatDisplayDate(newDate)}</span></div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-3">
+                            <button onclick="resolvePopup(false)" class="flex-1 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                                Annuler
+                            </button>
+                            <button onclick="resolvePopup(true)" class="flex-1 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors">
+                                Confirmer
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                document.body.appendChild(modal);
+
+                window.resolvePopup = (result) => {
+                    document.body.removeChild(modal);
+                    delete window.resolvePopup;
+                    resolve(result);
+                };
+            });
+        }
+
+        // Popup pour proposer le recalcul automatique
+        function showRecalculationPopup(statusName, newDate) {
+            return new Promise((resolve) => {
+                const modal = createPopupModal();
+
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 max-w-lg mx-auto shadow-2xl">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-magic text-blue-600 text-xl"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-900">Recalcul automatique</h3>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <p class="text-gray-700 mb-3">Voulez-vous recalculer automatiquement les autres statuts basés sur cette nouvelle date ?</p>
+                            <div class="bg-blue-50 rounded-lg p-3">
+                                <div class="text-sm text-blue-800">
+                                    <strong>Statuts qui seront recalculés :</strong>
+                                    <ul class="list-disc list-inside mt-1 space-y-1">
+                                        <li>Arrived to final destination</li>
+                                        <li>Transfer To WH</li>
+                                        <li>Cleared</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="flex gap-3">
+                            <button onclick="resolvePopup(false)" class="flex-1 px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">
+                                Non, garder les dates actuelles
+                            </button>
+                            <button onclick="resolvePopup(true)" class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                                Oui, recalculer automatiquement
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                document.body.appendChild(modal);
+
+                window.resolvePopup = (result) => {
+                    document.body.removeChild(modal);
+                    delete window.resolvePopup;
+                    resolve(result);
+                };
+            });
+        }
+
+        // Créer le modal popup avec animations
+        function createPopupModal() {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4';
+            modal.style.animation = 'fadeIn 0.3s ease-out';
+
+            // Ajouter la classe d'animation au contenu
+            modal.addEventListener('animationend', () => {
+                const content = modal.querySelector('.bg-white');
+                if (content) {
+                    content.classList.add('popup-content');
+                }
+            });
+
+            return modal;
+        }
+
+        // Système de notification push pour les mises à jour automatiques
+        function initializeAutoUpdateDetection() {
+            if (!currentDocket) return;
+
+            // Vérifier les mises à jour toutes les 30 secondes
+            setInterval(async () => {
+                if (document.hidden) return; // Ne pas vérifier si l'onglet est inactif
+
+                try {
+                    const response = await fetch(`${API_BASE}/${currentDocket.id}/status/current`);
+                    const result = await response.json();
+
+                    if (result.success || result.data) {
+                        const serverStatuses = result.data || result;
+                        checkForSystemUpdates(serverStatuses);
+                    }
+                } catch (error) {
+                    console.error('Erreur vérification auto-update:', error);
+                }
+            }, 30000);
+        }
+
+        // Vérifier si le système a mis à jour des statuts automatiquement
+        function checkForSystemUpdates(serverStatuses) {
+            let hasSystemUpdates = false;
+            const updates = [];
+
+            serverStatuses.forEach(serverStatus => {
+                const localStatus = currentStatuses.find(s => s.statusName === serverStatus.statusName);
+
+                if (localStatus && localStatus.date !== serverStatus.date) {
+                    hasSystemUpdates = true;
+                    updates.push({
+                        statusName: serverStatus.statusName,
+                        oldDate: localStatus.date,
+                        newDate: serverStatus.date,
+                        isValidated: serverStatus.isValidated
+                    });
+                }
+            });
+
+            if (hasSystemUpdates) {
+                showAutoUpdateNotification(updates);
+                // Mettre à jour les statuts locaux
+                currentStatuses = serverStatuses;
+                createStatusTimeline();
+                updateProgress();
+            }
+        }
+
+        // Notification des mises à jour automatiques du système
+        function showAutoUpdateNotification(updates) {
+            const modal = createPopupModal();
+
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 max-w-lg mx-auto shadow-2xl popup-content">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center animate-pulse">
+                            <i class="fas fa-sync-alt text-purple-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900">Mise à jour automatique du système</h3>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <p class="text-gray-700 mb-3">Le système a automatiquement mis à jour les statuts suivants :</p>
+                        <div class="bg-purple-50 rounded-lg p-4 max-h-48 overflow-y-auto">
+                            ${updates.map(update => `
+                                <div class="border-b border-purple-200 last:border-b-0 pb-2 mb-2 last:mb-0">
+                                    <div class="font-medium text-purple-900">${update.statusName}</div>
+                                    <div class="text-sm text-gray-600">
+                                        ${update.oldDate ? 'Ancienne date: ' + formatDisplayDate(update.oldDate) : 'Première date définie'}
+                                    </div>
+                                    <div class="text-sm text-purple-700 font-medium">
+                                        Nouvelle date: ${formatDisplayDate(update.newDate)}
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="text-xs text-gray-500 mt-2">
+                            <i class="fas fa-info-circle mr-1"></i>
+                            Ces modifications ont été appliquées automatiquement selon votre logique métier
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button onclick="closeAutoUpdateNotification()" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                            Compris, merci !
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            // Ajouter un son de notification (optionnel)
+            playNotificationSound();
+
+            window.closeAutoUpdateNotification = () => {
+                document.body.removeChild(modal);
+                delete window.closeAutoUpdateNotification;
+            };
+        }
+
+        // Son de notification (optionnel)
+        function playNotificationSound() {
+            try {
+                // Créer un son simple avec Web Audio API
+                const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+
+                oscillator.frequency.setValueAtTime(800, audioContext.currentTime);
+                oscillator.frequency.setValueAtTime(600, audioContext.currentTime + 0.1);
+
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.1, audioContext.currentTime + 0.01);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.3);
+
+                oscillator.start(audioContext.currentTime);
+                oscillator.stop(audioContext.currentTime + 0.3);
+            } catch (error) {
+                // Ignorer les erreurs de son (pas critique)
+            }
+        }
+
+        // Fonction pour forcer la synchronisation
+        async function forceSyncWithServer() {
+            if (!currentDocket) return;
+
+            try {
+                showLoading();
+
+                const response = await fetch(`${API_BASE}/${currentDocket.id}/status/current`);
+                const result = await response.json();
+
+                if (result.success || result.data) {
+                    const serverStatuses = result.data || result;
+                    currentStatuses = serverStatuses;
+                    createStatusTimeline();
+                    updateProgress();
+                    toast('Synchronisation effectuée avec le serveur', 'success');
+                } else {
+                    throw new Error('Erreur synchronisation');
+                }
+
+            } catch (error) {
+                console.error('Erreur sync:', error);
+                toast('Erreur lors de la synchronisation', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Recalcul automatique basé sur la date SHIPPED
+        async function recalculateFromShippedDate(shippedDate) {
+            try {
+                showLoading();
+
+                const response = await fetch(`${API_BASE}/${currentDocket.id}/generate-timeline`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ltaDate: shippedDate,
+                        avoidWeekends: true,
+                        addBuffer: false
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success || result.data) {
+                    const timelineData = result.data || result;
+
+                    // Mettre à jour seulement les statuts non validés
+                    timelineData.items.forEach(item => {
+                        let status = currentStatuses.find(s => s.statusName === item.statusName);
+                        if (!status) {
+                            status = {
+                                statusName: item.statusName,
+                                isValidated: false,
+                                statusType: 'AUTO_CALCULATED'
+                            };
+                            currentStatuses.push(status);
+                        }
+
+                        // Ne pas écraser les statuts déjà validés
+                        if (!status.isValidated) {
+                            status.date = item.dateTime;
+                            status.statusType = 'AUTO_CALCULATED';
+                        }
+                    });
+
+                    // Réafficher la timeline
+                    createStatusTimeline();
+                    toast('Dates recalculées automatiquement avec succès!', 'success');
+
+                } else {
+                    throw new Error(result.message || 'Erreur recalcul');
+                }
+
+            } catch (error) {
+                console.error('Erreur recalcul automatique:', error);
+                toast('Erreur lors du recalcul automatique', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function getCurrentStatus() {
+            const validatedStatuses = currentStatuses.filter(s => s.isValidated);
+            if (validatedStatuses.length === 0) return STATUS_SEQUENCE[0];
+
+            const lastValidated = validatedStatuses[validatedStatuses.length - 1];
+            const currentIndex = STATUS_SEQUENCE.indexOf(lastValidated.statusName);
+
+            return currentIndex < STATUS_SEQUENCE.length - 1 ?
+                STATUS_SEQUENCE[currentIndex + 1] :
+                STATUS_SEQUENCE[STATUS_SEQUENCE.length - 1];
+        }
+
+        function updateProgress() {
+            const validatedCount = currentStatuses.filter(s => s.isValidated).length;
+            const totalCount = STATUS_SEQUENCE.length;
+            const percentage = Math.round((validatedCount / totalCount) * 100);
+
+            document.getElementById('progress-percentage').textContent = percentage + '%';
+            document.getElementById('progress-bar').style.width = percentage + '%';
+        }
+
+        // Planification intelligente
+        function generateSmartPlan() {
+            document.getElementById('smart-planning-panel').classList.remove('hidden');
+
+            // Pré-remplir avec la date actuelle si pas de date LTA
+            const ltaInput = document.getElementById('lta-base-date');
+            if (!ltaInput.value) {
+                const now = new Date();
+                ltaInput.value = formatDateForInput(now.toISOString());
+            }
+        }
+
+        function hidePlanningPanel() {
+            document.getElementById('smart-planning-panel').classList.add('hidden');
+        }
+
+        async function applySmartPlanning() {
+            const ltaDate = document.getElementById('lta-base-date').value;
+            const avoidWeekends = document.getElementById('avoid-weekends').checked;
+            const addBuffer = document.getElementById('add-buffer').checked;
+
+            if (!ltaDate) {
+                toast('Veuillez spécifier une date LTA', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+
+                const response = await fetch(`${API_BASE}/${currentDocket.id}/generate-timeline`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ltaDate: ltaDate,
+                        avoidWeekends: avoidWeekends,
+                        addBuffer: addBuffer
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success || result.data) {
+                    const timelineData = result.data || result;
+
+                    // Mettre à jour les statuts avec les nouvelles dates
+                    timelineData.items.forEach(item => {
+                        let status = currentStatuses.find(s => s.statusName === item.statusName);
+                        if (!status) {
+                            status = {
+                                statusName: item.statusName,
+                                isValidated: false,
+                                statusType: item.calculationType || 'MANUAL'
+                            };
+                            currentStatuses.push(status);
+                        }
+                        status.date = item.dateTime;
+                    });
+
+                    // Réafficher la timeline
+                    createStatusTimeline();
+                    hasUnsavedChanges = true;
+
+                    toast('Planification intelligente appliquée avec succès!', 'success');
+                    hidePlanningPanel();
+
+                } else {
+                    throw new Error(result.message || 'Erreur génération timeline');
+                }
+
+            } catch (error) {
+                console.error('Erreur planification:', error);
+                toast('Erreur lors de la planification intelligente', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Validation de statut avec système intelligent
+        async function validateStatus(statusName) {
+            const statusData = currentStatuses.find(s => s.statusName === statusName);
+            if (!statusData || !statusData.date) {
+                toast('Veuillez d\'abord définir une date pour ce statut', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+
+                // D'abord, utiliser l'endpoint de mise à jour manuelle si c'est SHIPPED ou DELIVERED
+                const manualStatuses = ['Shipped', 'Delivered'];
+                if (manualStatuses.includes(statusName)) {
+                    const statusTypeMapping = {
+                        'Shipped': 'SHIPPED',
+                        'Delivered': 'DELIVERED'
+                    };
+
+                    const updateResponse = await fetch(`${API_BASE}/${currentDocket.id}/status/manual`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            statusType: statusTypeMapping[statusName],
+                            dateTime: statusData.date
+                        })
+                    });
+
+                    const updateResult = await updateResponse.json();
+
+                    if (!updateResult.success) {
+                        throw new Error(updateResult.message || 'Erreur mise à jour manuelle');
+                    }
+
+                    // Afficher popup de confirmation avec détails du système
+                    await showSystemUpdatePopup(statusName, statusData.date, updateResult);
+                }
+
+                // Ensuite, valider normalement
+                const response = await fetch(`${API_BASE}/${currentDocket.id}/validate-status`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        statusName: statusName,
+                        validatedAt: statusData.date
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success || result.data) {
+                    statusData.isValidated = true;
+                    statusData.validatedBy = 'Utilisateur';
+
+                    // Recharger les statuts pour voir les mises à jour automatiques du système
+                    await loadDocketForManagement(currentDocket.id);
+
+                    toast(`Statut "${statusName}" validé avec succès`, 'success');
+
+                } else {
+                    throw new Error(result.message || 'Erreur validation');
+                }
+
+            } catch (error) {
+                console.error('Erreur validation:', error);
+                toast('Erreur lors de la validation du statut', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Popup de notification système
+        function showSystemUpdatePopup(statusName, date, systemResult) {
+            return new Promise((resolve) => {
+                const modal = createPopupModal();
+
+                modal.innerHTML = `
+                    <div class="bg-white rounded-2xl p-6 max-w-lg mx-auto shadow-2xl">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center">
+                                <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-gray-900">Mise à jour système effectuée</h3>
+                        </div>
+                        
+                        <div class="mb-6">
+                            <p class="text-gray-700 mb-3">Le système a automatiquement traité votre mise à jour :</p>
+                            <div class="bg-green-50 rounded-lg p-4 space-y-2">
+                                <div><strong>Statut mis à jour :</strong> ${statusName}</div>
+                                <div><strong>Nouvelle date :</strong> ${formatDisplayDate(date)}</div>
+                                <div class="text-sm text-green-700 mt-2">
+                                    <i class="fas fa-info-circle mr-1"></i>
+                                    ${systemResult.message || 'Les statuts intermédiaires ont été automatiquement recalculés'}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center">
+                            <button onclick="resolvePopup(true)" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+                                Parfait, continuer
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                document.body.appendChild(modal);
+
+                window.resolvePopup = (result) => {
+                    document.body.removeChild(modal);
+                    delete window.resolvePopup;
+                    resolve(result);
+                };
+            });
+        }
+
+        // Fonction de prévisualisation avant validation
+        async function previewStatusUpdate(statusName) {
+            const statusData = currentStatuses.find(s => s.statusName === statusName);
+            if (!statusData || !statusData.date) {
+                toast('Aucune date à prévisualiser', 'error');
+                return;
+            }
+
+            try {
+                showLoading();
+
+                const statusTypeMapping = {
+                    'Shipped': 'SHIPPED',
+                    'Delivered': 'DELIVERED'
+                };
+
+                const statusType = statusTypeMapping[statusName];
+                if (!statusType) {
+                    toast('Prévisualisation non disponible pour ce statut', 'info');
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/${currentDocket.id}/status/preview`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        statusType: statusType,
+                        dateTime: statusData.date
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success || result.data) {
+                    showPreviewPopup(result.data || result);
+                } else {
+                    throw new Error(result.message || 'Erreur prévisualisation');
+                }
+
+            } catch (error) {
+                console.error('Erreur prévisualisation:', error);
+                toast('Erreur lors de la prévisualisation', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Popup de prévisualisation
+        function showPreviewPopup(previewData) {
+            const modal = createPopupModal();
+
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 max-w-lg mx-auto shadow-2xl">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-eye text-blue-600 text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900">Prévisualisation des changements</h3>
+                    </div>
+                    
+                    <div class="mb-6">
+                        <div class="bg-blue-50 rounded-lg p-4 space-y-3">
+                            <div><strong>Statut :</strong> ${previewData.statusName}</div>
+                            <div><strong>Nouvelle date :</strong> ${formatDisplayDate(previewData.newDateTime)}</div>
+                            
+                            ${previewData.willRecalculateIntermediate ? `
+                                <div class="border-t pt-3 mt-3">
+                                    <div class="text-sm font-medium text-blue-800 mb-2">
+                                        <i class="fas fa-magic mr-1"></i>
+                                        Statuts qui seront recalculés automatiquement :
+                                    </div>
+                                    <ul class="list-disc list-inside text-sm text-blue-700 space-y-1">
+                                        ${previewData.affectedStatuses.map(status => `<li>${status}</li>`).join('')}
+                                    </ul>
+                                </div>
+                            ` : `
+                                <div class="text-sm text-gray-600">
+                                    <i class="fas fa-info-circle mr-1"></i>
+                                    Aucun autre statut ne sera affecté
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                    
+                    <div class="text-center">
+                        <button onclick="closePreviewPopup()" class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+                            Compris
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            window.closePreviewPopup = () => {
+                document.body.removeChild(modal);
+                delete window.closePreviewPopup;
+            };
+        }
+
+        // Sauvegarde des modifications
+        async function saveAllChanges() {
+            if (!hasUnsavedChanges) {
+                toast('Aucune modification à sauvegarder', 'info');
+                return;
+            }
+
+            try {
+                showLoading();
+
+                const statusesToSave = currentStatuses.filter(s => s.date);
+
+                const response = await fetch(`${API_BASE}/${currentDocket.id}/batch-update-statuses`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ statuses: statusesToSave })
+                });
+
+                const result = await response.json();
+
+                if (result.success || result.data) {
+                    hasUnsavedChanges = false;
+                    toast('Toutes les modifications ont été sauvegardées', 'success');
+                } else {
+                    throw new Error(result.message || 'Erreur sauvegarde');
+                }
+
+            } catch (error) {
+                console.error('Erreur sauvegarde:', error);
+                toast('Erreur lors de la sauvegarde', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Reset des dates
+        function resetAllDates() {
+            if (!confirm('Êtes-vous sûr de vouloir réinitialiser toutes les dates non validées ?')) {
+                return;
+            }
+
+            currentStatuses.forEach(status => {
+                if (!status.isValidated) {
+                    status.date = null;
+                }
+            });
+
+            createStatusTimeline();
+            hasUnsavedChanges = true;
+            toast('Dates non validées réinitialisées', 'info');
+        }
+
+        // Navigation
+        function goBack() {
+            if (hasUnsavedChanges) {
+                if (!confirm('Vous avez des modifications non sauvegardées. Continuer ?')) {
+                    return;
+                }
+            }
+            // Rediriger vers la page principale ou fermer l'onglet
+            window.history.back();
+        }
+
+        function focusSearch() {
+            document.getElementById('docket-search').focus();
+        }
+
+        // Gestion des raccourcis clavier
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+S pour sauvegarder
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                if (currentDocket) {
+                    saveAllChanges();
+                }
+            }
+
+            // Ctrl+F pour chercher
+            if (e.ctrlKey && e.key === 'f') {
+                e.preventDefault();
+                focusSearch();
+            }
+
+            // Échap pour fermer les panels
+            if (e.key === 'Escape') {
+                hidePlanningPanel();
+                document.getElementById('search-suggestions').classList.add('hidden');
+            }
+        });
+
+        // Gestion de la fermeture de page avec modifications non sauvegardées
+        window.addEventListener('beforeunload', (e) => {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = 'Vous avez des modifications non sauvegardées.';
+                return 'Vous avez des modifications non sauvegardées.';
+            }
+        });
+
+        // Auto-sauvegarde périodique (optionnel)
+        let autoSaveInterval;
+        function startAutoSave() {
+            autoSaveInterval = setInterval(() => {
+                if (hasUnsavedChanges && currentDocket) {
+                    console.log('Auto-sauvegarde...');
+                    saveAllChanges();
+                }
+            }, 300000); // Toutes les 5 minutes
+        }
+
+        function stopAutoSave() {
+            if (autoSaveInterval) {
+                clearInterval(autoSaveInterval);
+                autoSaveInterval = null;
+            }
+        }
+
+        // Fonctions d'analyse et reporting
+        function generateStatusReport() {
+            if (!currentDocket || !currentStatuses.length) return;
+
+            const validatedCount = currentStatuses.filter(s => s.isValidated).length;
+            const totalCount = STATUS_SEQUENCE.length;
+            const pendingStatuses = currentStatuses.filter(s => !s.isValidated && s.date);
+
+            const report = {
+                docket: currentDocket.docketNumber,
+                completion: `${validatedCount}/${totalCount}`,
+                nextAction: getCurrentStatus(),
+                pendingValidations: pendingStatuses.length,
+                estimatedCompletion: estimateCompletionDate()
+            };
+
+            console.log('Rapport de statut:', report);
+            return report;
+        }
+
+        function estimateCompletionDate() {
+            const lastValidatedStatus = currentStatuses
+                .filter(s => s.isValidated && s.date)
+                .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
+
+            if (!lastValidatedStatus) return 'Non estimable';
+
+            const remainingStatuses = STATUS_SEQUENCE.length -
+                currentStatuses.filter(s => s.isValidated).length;
+
+            if (remainingStatuses === 0) return 'Terminé';
+
+            // Estimation basée sur 2 jours par statut restant
+            const lastDate = new Date(lastValidatedStatus.date);
+            const estimatedDate = new Date(lastDate.getTime() + (remainingStatuses * 2 * 24 * 60 * 60 * 1000));
+
+            return formatDisplayDate(estimatedDate.toISOString());
+        }
+
+        // Fonction d'export des données
+        function exportStatusData() {
+            if (!currentDocket) {
+                toast('Aucun dossier sélectionné', 'error');
+                return;
+            }
+
+            const exportData = {
+                docket: {
+                    id: currentDocket.id,
+                    docketNumber: currentDocket.docketNumber,
+                    sender: currentDocket.sender,
+                    receiver: currentDocket.receiver
+                },
+                statuses: currentStatuses.map(s => ({
+                    statusName: s.statusName,
+                    date: s.date,
+                    isValidated: s.isValidated,
+                    validatedBy: s.validatedBy,
+                    statusType: s.statusType
+                })),
+                exportDate: new Date().toISOString(),
+                progress: {
+                    validated: currentStatuses.filter(s => s.isValidated).length,
+                    total: STATUS_SEQUENCE.length
+                }
+            };
+
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], {
+                type: 'application/json'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `status-export-${currentDocket.docketNumber}-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+
+            toast('Données exportées avec succès', 'success');
+        }
+
+        // Initialisation de l'application
+        function initializeApp() {
+            console.log('🚀 Initialisation de la page de gestion des statuts...');
+
+            // Configuration de la recherche
+            setupSearch();
+
+            // Démarrer l'auto-sauvegarde
+            startAutoSave();
+
+            // Focus initial sur le champ de recherche
+            setTimeout(() => focusSearch(), 100);
+
+            console.log('✅ Page de gestion des statuts prête!');
+        }
+
+        // Auto-initialisation
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeApp);
+        } else {
+            initializeApp();
+        }
+
+        // Nettoyage lors de la fermeture
+        window.addEventListener('unload', () => {
+            stopAutoSave();
+        });
+    </script>
+</body>
+
+</html>

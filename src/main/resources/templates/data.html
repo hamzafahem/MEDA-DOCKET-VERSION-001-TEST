@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dockets – Upload & Export Tester</title>
+    <!-- Tailwind CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .bg-grid {
+            background-image: linear-gradient(rgba(0, 0, 0, 0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+            background-size: 24px 24px
+        }
+
+        .dropzone.dragover {
+            border-color: #0ea5e9;
+            background-color: rgba(14, 165, 233, .08)
+        }
+
+        .mono {
+            font-feature-settings: "tnum" on, "lnum" on
+        }
+    </style>
+</head>
+
+<body class="min-h-screen bg-slate-50 bg-grid">
+    <div class="max-w-5xl mx-auto p-6">
+        <!-- Header -->
+        <header class="mb-6">
+            <h1 class="text-3xl font-bold text-slate-900">Dockets – Upload & Export Tester</h1>
+            <p class="text-slate-600 mt-1">Test endpoints: <span class="font-mono">/api/dockets/import</span> & <span
+                    class="font-mono">/api/dockets/export</span></p>
+        </header>
+
+        <!-- Endpoint Card -->
+        <section class="bg-white shadow-sm rounded-2xl border border-slate-200 mb-6">
+            <div class="p-6">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-slate-700 mb-1">API Base / Endpoint</label>
+                    <div class="flex gap-2">
+                        <input id="endpoint" type="text"
+                            class="w-full rounded-xl border-slate-300 focus:border-sky-500 focus:ring-sky-500"
+                            value="/api/dockets" />
+                        <button id="pingImport"
+                            class="px-3 rounded-xl border text-slate-700 border-slate-300 hover:bg-slate-100">Ping
+                            Import</button>
+                        <button id="pingExport"
+                            class="px-3 rounded-xl border text-slate-700 border-slate-300 hover:bg-slate-100">Ping
+                            Export</button>
+                    </div>
+                    <p id="pingMsg" class="text-xs text-slate-500 mt-1">Example: <span
+                            class="font-mono">/api/dockets</span> or <span
+                            class="font-mono">https://host/api/dockets</span></p>
+                </div>
+            </div>
+        </section>
+
+        <div class="grid lg:grid-cols-2 gap-6">
+            <!-- Upload Card -->
+            <section class="bg-white shadow-sm rounded-2xl border border-slate-200">
+                <div class="p-6">
+                    <h2 class="text-xl font-semibold mb-3">Upload (Import Excel)</h2>
+
+                    <!-- Dropzone -->
+                    <div id="dropzone"
+                        class="dropzone rounded-2xl border-2 border-dashed border-slate-300 p-6 text-center cursor-pointer transition">
+                        <input id="fileInput" type="file" accept=".xlsx" class="hidden" />
+                        <div class="flex flex-col items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"
+                                class="w-10 h-10 text-slate-400">
+                                <path fill="currentColor" d="M19 15v4H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4z" />
+                                <path fill="currentColor"
+                                    d="M11 16V7.83l-2.59 2.58L7 9l5-5l5 5l-1.41 1.41L13 7.83V16z" />
+                            </svg>
+                            <p class="text-slate-700"><span class="font-semibold">Click to upload</span> or drag and
+                                drop</p>
+                            <p class="text-xs text-slate-500">Only .xlsx files are supported</p>
+                        </div>
+                    </div>
+
+                    <!-- Selected file -->
+                    <div id="fileInfo" class="hidden mt-4">
+                        <div
+                            class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl p-3">
+                            <div class="min-w-0">
+                                <p class="text-sm font-medium text-slate-800 truncate" id="fileName">—</p>
+                                <p class="text-xs text-slate-500" id="fileSize">—</p>
+                            </div>
+                            <button id="clearFile"
+                                class="text-xs px-3 py-1 rounded-lg border border-slate-300 hover:bg-slate-100">Clear</button>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="mt-5 flex items-center gap-3 flex-wrap">
+                        <button id="uploadBtn"
+                            class="px-4 py-2 rounded-xl bg-sky-600 text-white hover:bg-sky-700 disabled:opacity-50 disabled:cursor-not-allowed">Upload</button>
+                        <button id="sampleBtn"
+                            class="px-4 py-2 rounded-xl bg-white border border-slate-300 hover:bg-slate-100">Download
+                            Sample CSV</button>
+                        <span id="statusText" class="text-sm text-slate-600"></span>
+                    </div>
+
+                    <!-- Progress -->
+                    <div id="progressWrap" class="hidden mt-4">
+                        <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+                            <div id="progressBar" class="bg-sky-500 h-2 w-0 transition-[width]"></div>
+                        </div>
+                        <p id="progressMsg" class="text-xs text-slate-500 mt-2">Uploading…</p>
+                    </div>
+
+                    <!-- Result -->
+                    <div id="resultWrap" class="hidden mt-6">
+                        <h3 class="text-base font-semibold text-slate-900 mb-2">Result</h3>
+                        <div class="grid grid-cols-3 gap-3">
+                            <div class="rounded-xl border border-slate-200 p-3">
+                                <p class="text-xs text-slate-500">Created</p>
+                                <p id="createdVal" class="text-2xl font-bold text-emerald-600 mono">0</p>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 p-3">
+                                <p class="text-xs text-slate-500">Updated</p>
+                                <p id="updatedVal" class="text-2xl font-bold text-sky-600 mono">0</p>
+                            </div>
+                            <div class="rounded-xl border border-slate-200 p-3">
+                                <p class="text-xs text-slate-500">Skipped</p>
+                                <p id="skippedVal" class="text-2xl font-bold text-amber-600 mono">0</p>
+                            </div>
+                        </div>
+                        <details class="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                            <summary class="cursor-pointer text-sm font-medium text-slate-800">Raw JSON</summary>
+                            <pre id="rawJson" class="mt-2 text-xs whitespace-pre-wrap text-slate-800"></pre>
+                        </details>
+
+                        <div id="errorsWrap" class="hidden mt-4">
+                            <h4 class="text-sm font-semibold text-rose-700">Errors</h4>
+                            <ul id="errorsList" class="mt-2 list-disc list-inside text-sm text-rose-700"></ul>
+                        </div>
+                    </div>
+
+                    <!-- Error banner -->
+                    <div id="errorBanner"
+                        class="hidden mt-6 rounded-xl border border-rose-200 bg-rose-50 p-3 text-rose-700 text-sm">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Export Card -->
+            <section class="bg-white shadow-sm rounded-2xl border border-slate-200">
+                <div class="p-6">
+                    <h2 class="text-xl font-semibold mb-3">Export / Download</h2>
+
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-sm text-slate-700">Statuses (comma)</label>
+                            <input id="expStatuses" type="text" class="w-full rounded-xl border-slate-300"
+                                placeholder="Delivered, Shipped">
+                        </div>
+                        <div>
+                            <label class="text-sm text-slate-700">Date By</label>
+                            <select id="expDateBy" class="w-full rounded-xl border-slate-300">
+                                <option value="created">Created</option>
+                                <option value="shipped">Shipped</option>
+                                <option value="arrivedFinal">Arrived to final destination</option>
+                                <option value="transferToWH">Transfer To WH</option>
+                                <option value="cleared">Cleared</option>
+                                <option value="delivered">Delivered</option>
+                                <option value="latestStatus">Latest Status</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-sm text-slate-700">From (YYYY-MM-DD)</label>
+                            <input id="expFrom" type="date" class="w-full rounded-xl border-slate-300">
+                        </div>
+                        <div>
+                            <label class="text-sm text-slate-700">To (YYYY-MM-DD)</label>
+                            <input id="expTo" type="date" class="w-full rounded-xl border-slate-300">
+                        </div>
+                        <div>
+                            <label class="text-sm text-slate-700">Format</label>
+                            <select id="expFormat" class="w-full rounded-xl border-slate-300">
+                                <option value="xlsx">XLSX</option>
+                                <option value="csv">CSV</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 flex items-center gap-3">
+                        <button id="expBtn"
+                            class="px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">Download</button>
+                        <span id="expMsg" class="text-sm text-slate-600"></span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Footer -->
+        <footer class="text-center text-xs text-slate-500 mt-6">Made for quick testing • Multipart upload & filtered
+            export</footer>
+    </div>
+
+    <script>
+        // ===== Helpers =====
+        const el = id => document.getElementById(id);
+        function formatBytes(bytes) { if (!+bytes) return '0 B'; const u = ['B', 'KB', 'MB', 'GB']; const i = Math.floor(Math.log(bytes) / Math.log(1024)); return `${(bytes / Math.pow(1024, i)).toFixed(2)} ${u[i]}` }
+
+        // ===== Ping buttons =====
+        el('pingImport').addEventListener('click', async () => {
+            const base = (el('endpoint').value || '/api/dockets').replace(/\/$/, '');
+            const url = base + '/import';
+            el('pingMsg').textContent = 'Pinging import…';
+            try { const res = await fetch(url, { method: 'HEAD' }); el('pingMsg').textContent = res.ok ? '✅ Import reachable' : '⚠️ ' + res.status }
+            catch { el('pingMsg').textContent = '❌ Import not reachable' }
+        });
+        el('pingExport').addEventListener('click', async () => {
+            const base = (el('endpoint').value || '/api/dockets').replace(/\/$/, '');
+            const url = base + '/export?format=csv&dateBy=created';
+            el('pingMsg').textContent = 'Pinging export…';
+            try { const res = await fetch(url, { method: 'HEAD' }); el('pingMsg').textContent = res.ok ? '✅ Export reachable' : '⚠️ ' + res.status }
+            catch { el('pingMsg').textContent = '❌ Export not reachable' }
+        });
+
+        // ===== Upload logic =====
+        const dropzone = el('dropzone');
+        const fileInput = el('fileInput');
+        const fileInfo = el('fileInfo');
+        const fileNameEl = el('fileName');
+        const fileSizeEl = el('fileSize');
+        const clearFileBtn = el('clearFile');
+        const uploadBtn = el('uploadBtn');
+        const progressWrap = el('progressWrap');
+        const progressBar = el('progressBar');
+        const progressMsg = el('progressMsg');
+        const statusText = el('statusText');
+        const resultWrap = el('resultWrap');
+        const createdVal = el('createdVal');
+        const updatedVal = el('updatedVal');
+        const skippedVal = el('skippedVal');
+        const rawJson = el('rawJson');
+        const errorsWrap = el('errorsWrap');
+        const errorsList = el('errorsList');
+        const errorBanner = el('errorBanner');
+
+        let selectedFile = null;
+
+        function showFile(file) {
+            selectedFile = file;
+            fileNameEl.textContent = file.name;
+            fileSizeEl.textContent = formatBytes(file.size);
+            fileInfo.classList.remove('hidden');
+            statusText.textContent = '';
+            resultWrap.classList.add('hidden');
+            errorBanner.classList.add('hidden');
+        }
+
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+        dropzone.addEventListener('drop', e => { e.preventDefault(); dropzone.classList.remove('dragover'); const f = e.dataTransfer.files?.[0]; if (f) { if (!f.name.toLowerCase().endsWith('.xlsx')) { alert('Only .xlsx files'); return; } showFile(f); } });
+        fileInput.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; if (!f.name.toLowerCase().endsWith('.xlsx')) { alert('Only .xlsx files'); fileInput.value = ''; return; } showFile(f); });
+        clearFileBtn.addEventListener('click', () => { selectedFile = null; fileInput.value = ''; fileInfo.classList.add('hidden'); });
+
+        uploadBtn.addEventListener('click', () => {
+            if (!selectedFile) { alert('Choose an .xlsx file first.'); return; }
+            const base = (el('endpoint').value || '/api/dockets').replace(/\/$/, '');
+            const url = base + '/import';
+            const form = new FormData(); form.append('file', selectedFile);
+            progressWrap.classList.remove('hidden'); progressBar.style.width = '0%'; progressMsg.textContent = 'Uploading…';
+            errorBanner.classList.add('hidden'); statusText.textContent = '';
+            const xhr = new XMLHttpRequest(); xhr.open('POST', url);
+            xhr.upload.onprogress = (e) => { if (e.lengthComputable) { const pct = Math.round((e.loaded / e.total) * 100); progressBar.style.width = pct + '%'; progressMsg.textContent = `Uploading… ${pct}%`; } };
+            xhr.onload = () => { progressMsg.textContent = 'Processing…'; try { const respText = xhr.responseText || '{}'; const json = JSON.parse(respText); if (xhr.status >= 200 && xhr.status < 300) { createdVal.textContent = json.created ?? 0; updatedVal.textContent = json.updated ?? 0; skippedVal.textContent = json.skipped ?? 0; rawJson.textContent = JSON.stringify(json, null, 2); if (Array.isArray(json.errors) && json.errors.length) { errorsWrap.classList.remove('hidden'); errorsList.innerHTML = ''; json.errors.forEach(err => { const li = document.createElement('li'); li.textContent = err; errorsList.appendChild(li); }); } else { errorsWrap.classList.add('hidden'); errorsList.innerHTML = ''; } resultWrap.classList.remove('hidden'); statusText.textContent = 'Done.'; } else { throw new Error(json.error || `HTTP ${xhr.status}`); } } catch (e) { errorBanner.textContent = 'Import failed: ' + (e?.message || 'Unknown error'); errorBanner.classList.remove('hidden'); } finally { progressWrap.classList.add('hidden'); } };
+            xhr.onerror = () => { progressWrap.classList.add('hidden'); errorBanner.textContent = 'Network error while uploading'; errorBanner.classList.remove('hidden'); };
+            xhr.send(form);
+        });
+
+        // Sample CSV (for quick testing)
+        el('sampleBtn').addEventListener('click', () => {
+            const csv = [
+                ['Docket N', 'Date', 'Date Arrived', 'Date Transfered', 'Cleared', 'Delivered', 'Sender', 'Flight', 'Carrier', 'N of Package', 'Weight'],
+                ['DKT-0001', '02 09 2025 12:42', '03 09 2025 10:30', '', '', '', 'ACME', 'AT123', 'RAM', '3', '12.5'],
+                ['DKT-0002', '05/09/2025 08:10', '', '06/09/2025 16:00', '', '', 'Globex', 'AF456', 'AF', '1', '4.2']
+            ].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'dockets_sample.csv'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        });
+
+        // ===== Export logic =====
+        el('expBtn').addEventListener('click', () => {
+            const base = (el('endpoint').value || '/api/dockets').replace(/\/$/, '');
+            const q = new URLSearchParams();
+            const st = el('expStatuses').value.trim(); if (st) q.set('statuses', st);
+            const from = el('expFrom').value; const to = el('expTo').value; const db = el('expDateBy').value; const fmt = el('expFormat').value;
+            q.set('dateBy', db); q.set('format', fmt); if (from) q.set('from', from); if (to) q.set('to', to);
+            const url = base + '/export?' + q.toString();
+            el('expMsg').textContent = 'Generating…';
+            // Open in a new tab (download)
+            window.open(url, '_blank');
+            setTimeout(() => { el('expMsg').textContent = ''; }, 1500);
+        });
+    </script>
+</body>
+
+</html>

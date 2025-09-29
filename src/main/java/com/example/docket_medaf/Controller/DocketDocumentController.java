@@ -5,9 +5,11 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.web.multipart.MultipartFile;
 import com.example.docket_medaf.Entity.Docket;
+import com.example.docket_medaf.Entity.Document;
 import com.example.docket_medaf.Repository.DocketRepository;
 import com.example.docket_medaf.Service.DocumentStorageService;
 import com.example.docket_medaf.Service.DocumentStorageService.StoredDocument;
+import com.example.docket_medaf.Service.document.DocumentService;
 import com.example.docket_medaf.Dto.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +30,7 @@ import java.util.List;
 public class DocketDocumentController {
     private final DocketRepository docketRepository;
     private final DocumentStorageService documentStorageService;
+    private final DocumentService documentService;
     private static final org.slf4j.Logger log = org.slf4j.LoggerFactory.getLogger(DocumentStorageService.class);
 
     /**
@@ -199,4 +202,5 @@ public class DocketDocumentController {
     private boolean isValidDocumentType(String type) {
         return "LTA".equalsIgnoreCase(type) || "POD".equalsIgnoreCase(type);
     }
+
 }

@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" class="h-full">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Processeur ChronoDock - Application de la logique Timeline</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .gradient-bg {
+            background: linear-gradient(135deg, #f59e0b, #ea580c);
+        }
+    </style>
+</head>
+
+<body class="min-h-full bg-gray-900 text-white">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center gap-3 mb-4">
+                <div class="h-12 w-12 rounded-xl gradient-bg flex items-center justify-center font-bold text-black">
+                    CD
+                </div>
+                <h1 class="text-2xl font-bold">Processeur ChronoDock</h1>
+            </div>
+            <p class="text-gray-400">Application de la logique Timeline sur le fichier de dockets</p>
+        </div>
+
+        <!-- File Upload -->
+        <div class="bg-gray-800 rounded-xl p-6 mb-6 border border-gray-700">
+            <h2 class="text-lg font-semibold mb-4">Téléverser le fichier</h2>
+            <div class="flex items-center gap-4">
+                <input type="file" id="fileInput" accept=".xlsx"
+                    class="flex-1 p-3 bg-gray-700 rounded-lg border border-gray-600 text-white">
+                <button id="processBtn"
+                    class="px-6 py-3 gradient-bg text-black font-semibold rounded-lg disabled:opacity-50" disabled>
+                    Traiter le fichier
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress -->
+        <div id="progress" class="hidden bg-blue-900/30 border border-blue-500/30 rounded-xl p-4 mb-6">
+            <div class="flex items-center gap-3">
+                <div class="w-6 h-6 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                <span id="progressText">Traitement en cours...</span>
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="results" class="hidden bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <h3 class="text-lg font-semibold mb-4">Résultats du traitement</h3>
+            <div id="resultContent"></div>
+            <button id="downloadBtn" class="mt-4 px-6 py-3 gradient-bg text-black font-semibold rounded-lg">
+                Télécharger le fichier modifié
+            </button>
+        </div>
+
+        <!-- Error -->
+        <div id="error" class="hidden bg-red-900/30 border border-red-500/30 rounded-xl p-4 mb-6">
+            <h3 class="text-lg font-semibold mb-2 text-red-400">Erreur</h3>
+            <p id="errorText" class="text-red-300"></p>
+        </div>
+
+        <!-- Logic Explanation -->
+        <div class="bg-gray-800 rounded-xl p-6 border border-gray-700">
+            <h3 class="text-lg font-semibold mb-4">Logique appliquée</h3>
+            <div class="space-y-3 text-gray-300">
+                <div class="flex items-start gap-3">
+                    <span class="gradient-bg text-black px-2 py-1 rounded text-xs font-semibold">1</span>
+                    <div>
+                        <strong>Shipped:</strong> Depuis la colonne "Date" (si dimanche : accepté tel quel, sinon décalé
+                        au prochain jour ouvrable)
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="gradient-bg text-black px-2 py-1 rounded text-xs font-semibold">2</span>
+                    <div>
+                        <strong>Arrived:</strong> Shipped + 5-9 jours ouvrables (évite le dimanche) + heure de bureau
+                        aléatoire
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="gradient-bg text-black px-2 py-1 rounded text-xs font-semibold">3</span>
+                    <div>
+                        <strong>Transfer To WH:</strong> Arrived + 1 jour ouvrable
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="gradient-bg text-black px-2 py-1 rounded text-xs font-semibold">4</span>
+                    <div>
+                        <strong>Cleared:</strong> Arrived + (2 jours ouvrables si vendredi, sinon 1 jour)
+                    </div>
+                </div>
+                <div class="flex items-start gap-3">
+                    <span class="gradient-bg text-black px-2 py-1 rounded text-xs font-semibold">5</span>
+                    <div>
+                        <strong>Delivered:</strong> Cleared + 3-12 heures (à n'importe quelle heure)
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let processedWorkbook = null;
+        const fileInput = document.getElementById('fileInput');
+        const processBtn = document.getElementById('processBtn');
+        const progress = document.getElementById('progress');
+        const progressText = document.getElementById('progressText');
+        const results = document.getElementById('results');
+        const resultContent = document.getElementById('resultContent');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const error = document.getElementById('error');
+        const errorText = document.getElementById('errorText');
+
+        fileInput.addEventListener('change', (e) => {
+            processBtn.disabled = !e.target.files[0];
+            hideMessages();
+        });
+
+        processBtn.addEventListener('click', processFile);
+        downloadBtn.addEventListener('click', downloadFile);
+
+        function hideMessages() {
+            progress.classList.add('hidden');
+            results.classList.add('hidden');
+            error.classList.add('hidden');
+        }
+
+        function showError(message) {
+            hideMessages();
+            errorText.textContent = message;
+            error.classList.remove('hidden');
+        }
+
+        function showProgress(text) {
+            hideMessages();
+            progressText.textContent = text;
+            progress.classList.remove('hidden');
+        }
+
+        function showResults(stats) {
+            hideMessages();
+            resultContent.innerHTML = `
+                <div class="grid grid-cols-2 gap-4 text-sm">
+                    <div class="bg-gray-700 p-3 rounded">
+                        <div class="text-gray-400">Total des lignes</div>
+                        <div class="text-xl font-bold">${stats.totalRows}</div>
+                    </div>
+                    <div class="bg-gray-700 p-3 rounded">
+                        <div class="text-gray-400">Lignes traitées</div>
+                        <div class="text-xl font-bold text-green-400">${stats.processedRows}</div>
+                    </div>
+                    <div class="bg-gray-700 p-3 rounded">
+                        <div class="text-gray-400">Lignes ignorées</div>
+                        <div class="text-xl font-bold text-yellow-400">${stats.skippedRows}</div>
+                    </div>
+                    <div class="bg-gray-700 p-3 rounded">
+                        <div class="text-gray-400">Colonnes ajoutées</div>
+                        <div class="text-xl font-bold text-blue-400">5</div>
+                    </div>
+                </div>
+                <div class="mt-4 text-sm text-gray-400">
+                    Les colonnes suivantes ont été ajoutées : Shipped (Casa), Arrived to final destination (Casa), Transfer To WH (Casa), Cleared (Casa), Delivered (Casa)
+                </div>
+            `;
+            results.classList.remove('hidden');
+        }
+
+        async function processFile() {
+            const file = fileInput.files[0];
+            if (!file) {
+                showError('Veuillez choisir un fichier');
+                return;
+            }
+
+            try {
+                showProgress('Lecture du fichier...');
+
+                const arrayBuffer = await file.arrayBuffer();
+                const workbook = XLSX.read(arrayBuffer, {
+                    cellDates: true,
+                    cellStyles: true
+                });
+
+                showProgress('Traitement des données...');
+
+                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const data = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+
+                if (data.length === 0) {
+                    showError('Le fichier est vide');
+                    return;
+                }
+
+                const headers = data[0];
+                const dateColIndex = headers.findIndex(h => h && h.toString().toLowerCase() === 'date');
+                const docketColIndex = headers.findIndex(h => h && h.toString().toLowerCase().includes('docket'));
+
+                if (dateColIndex === -1) {
+                    showError('Colonne "Date" introuvable');
+                    return;
+                }
+
+                // Add new columns
+                const statusCols = [
+                    'Shipped (Casa)',
+                    'Arrived to final destination (Casa)',
+                    'Transfer To WH (Casa)',
+                    'Cleared (Casa)',
+                    'Delivered (Casa)'
+                ];
+
+                statusCols.forEach(col => headers.push(col));
+
+                let processedRows = 0;
+                let skippedRows = 0;
+
+                // Process each row
+                for (let i = 1; i < data.length; i++) {
+                    showProgress(`Traitement de la ligne ${i} sur ${data.length - 1}...`);
+
+                    const row = data[i];
+                    const dateValue = row[dateColIndex];
+
+                    if (!dateValue || dateValue.toString().trim() === '') {
+                        skippedRows++;
+                        // Add empty values for new columns
+                        statusCols.forEach(() => row.push(''));
+                        continue;
+                    }
+
+                    try {
+                        const docketKey = docketColIndex >= 0 ? (row[docketColIndex] || '') : `row-${i}`;
+                        const shippedDate = parseDate(dateValue.toString().trim());
+
+                        if (!shippedDate) {
+                            skippedRows++;
+                            statusCols.forEach(() => row.push(''));
+                            continue;
+                        }
+
+                        const random = deterministicRandom(docketKey.toString());
+                        const timeline = calculateTimeline(shippedDate, random);
+
+                        // Add calculated dates
+                        row.push(formatDateCasa(timeline.shipped));
+                        row.push(formatDateCasa(timeline.arrived));
+                        row.push(formatDateCasa(timeline.transfer));
+                        row.push(formatDateCasa(timeline.cleared));
+                        row.push(formatDateCasa(timeline.delivered));
+
+                        processedRows++;
+                    } catch (err) {
+                        console.error('Error processing row', i, ':', err);
+                        skippedRows++;
+                        statusCols.forEach(() => row.push(''));
+                    }
+                }
+
+                // Create new workbook
+                const newSheet = XLSX.utils.aoa_to_sheet(data);
+                processedWorkbook = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(processedWorkbook, newSheet, 'Dockets');
+
+                showResults({
+                    totalRows: data.length - 1,
+                    processedRows,
+                    skippedRows
+                });
+
+            } catch (err) {
+                console.error('Processing error:', err);
+                showError(`Erreur de traitement : ${err.message}`);
+            }
+        }
+
+        function downloadFile() {
+            if (!processedWorkbook) {
+                showError('Aucun fichier à télécharger');
+                return;
+            }
+
+            const fileName = fileInput.files[0].name.replace('.xlsx', '_planned.xlsx');
+            XLSX.writeFile(processedWorkbook, fileName);
+        }
+
+        // Helper functions
+        function parseDate(dateStr) {
+            try {
+                // Handle format: "02 09 2025 12:42"
+                if (dateStr.match(/^\d{2} \d{2} \d{4} \d{2}:\d{2}$/)) {
+                    const [day, month, year, time] = dateStr.split(' ');
+                    const [hour, minute] = time.split(':');
+                    return new Date(parseInt(year), parseInt(month) - 1, parseInt(day), parseInt(hour), parseInt(minute));
+                }
+
+                // Try other formats
+                const date = new Date(dateStr);
+                if (!isNaN(date.getTime())) {
+                    return date;
+                }
+
+                return null;
+            } catch (err) {
+                return null;
+            }
+        }
+
+        function deterministicRandom(seed) {
+            // Simple hash function for deterministic random
+            let hash = 0;
+            for (let i = 0; i < seed.length; i++) {
+                const char = seed.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+
+            // Convert to positive number and create simple PRNG
+            const seedNum = Math.abs(hash);
+            let state = seedNum;
+
+            return {
+                next() {
+                    state = (state * 1664525 + 1013904223) % Math.pow(2, 32);
+                    return state / Math.pow(2, 32);
+                },
+                nextInt(min, max) {
+                    return Math.floor(this.next() * (max - min + 1)) + min;
+                }
+            };
+        }
+
+        function calculateTimeline(shippedBase, random) {
+            const shipped = new Date(shippedBase);
+
+            // SHIPPED: If Sunday, keep as is, otherwise move to next business day
+            if (shipped.getDay() !== 0) { // Not Sunday
+                shipped.setDate(shipped.getDate() + (8 - shipped.getDay()) % 7);
+            }
+            addRandomWorkingHour(shipped, random);
+
+            // ARRIVED: +5-9 business days from Shipped
+            const arrived = new Date(shipped);
+            addBusinessDays(arrived, random.nextInt(5, 9));
+            skipToNextBusinessDay(arrived);
+            if (arrived.getDay() === 0) arrived.setDate(arrived.getDate() + 1); // Skip Sunday
+            addRandomWorkingHour(arrived, random);
+
+            // TRANSFER: Arrived + 1 business day
+            const transfer = new Date(arrived);
+            addBusinessDays(transfer, 1);
+            if (transfer.getDay() === 0) transfer.setDate(transfer.getDate() + 1);
+            addRandomWorkingHour(transfer, random);
+
+            // CLEARED: Arrived + (2 if Friday else 1) business days
+            const cleared = new Date(arrived);
+            const clearanceDays = arrived.getDay() === 5 ? 2 : 1; // Friday = 5
+            addBusinessDays(cleared, clearanceDays);
+            addRandomWorkingHour(cleared, random);
+
+            // DELIVERED: Cleared + 3-12 hours (anytime)
+            const delivered = new Date(cleared);
+            const hours = random.nextInt(3, 12);
+            const minutes = random.nextInt(0, 59);
+            delivered.setHours(delivered.getHours() + hours, minutes, 0, 0);
+
+            return { shipped, arrived, transfer, cleared, delivered };
+        }
+
+        function addBusinessDays(date, days) {
+            let addedDays = 0;
+            while (addedDays < days) {
+                date.setDate(date.getDate() + 1);
+                if (date.getDay() !== 0 && date.getDay() !== 6) { // Not Sunday or Saturday
+                    addedDays++;
+                }
+            }
+        }
+
+        function skipToNextBusinessDay(date) {
+            while (date.getDay() === 0 || date.getDay() === 6) { // Sunday or Saturday
+                date.setDate(date.getDate() + 1);
+            }
+        }
+
+        function addRandomWorkingHour(date, random) {
+            const hour = random.nextInt(8, 17); // 8 AM to 5 PM
+            const minute = random.nextInt(0, 59);
+            date.setHours(hour, minute, 0, 0);
+        }
+
+        function formatDateCasa(date) {
+            const year = date.getFullYear();
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            const day = date.getDate().toString().padStart(2, '0');
+            const hour = date.getHours().toString().padStart(2, '0');
+            const minute = date.getMinutes().toString().padStart(2, '0');
+            return `${year}-${month}-${day} ${hour}:${minute}`;
+        }
+    </script>
+</body>
+
+</html>

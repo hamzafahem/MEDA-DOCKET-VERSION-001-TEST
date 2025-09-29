@@ -37,6 +37,7 @@ public class Status {
 
     @ManyToOne
     @JoinColumn(name = "docket_id")
-    @JsonBackReference // AJOUTEZ CECI
+    // @JsonBackReference // AJOUTEZ CECI
+    @JsonBackReference("docket-statuses")
     private Docket docket;
 }
